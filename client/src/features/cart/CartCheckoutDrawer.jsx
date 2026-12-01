@@ -9,7 +9,14 @@ const GOVERNORATES = [
   { name: 'Dakahlia', fee: 18 },
   { name: 'Sharqia', fee: 18 },
 ];
+const KNOWN_CITY_NAMES = GOVERNORATES.map(({ name }) => name);
 const FALLBACK_SHIPPING_FEE = 15;
+
+const normalizeName = (value) => String(value || '')
+  .normalize('NFKC')
+  .toLocaleLowerCase()
+  .replace(/[^\p{L}\p{N}]+/gu, ' ')
+  .trim();
 
 const inputClassName =
   'w-full border border-[#141413]/15 bg-white/65 px-4 py-3 text-sm text-[#141413] outline-none transition placeholder:text-[#8B867D] focus:border-[#141413]/50 focus:bg-white';
@@ -129,25 +136,40 @@ export const CartCheckoutDrawer = ({ isOpen, onClose, initialStep = 'bag' }) => 
   const handleCheckoutSubmit = async (event) => {
     event.preventDefault();
 
-    if (!formData.fullName.trim() || !formData.email.trim() || !formData.phone.trim()) {
+    const fullName = formData.fullName.trim();
+    const city = formData.city.trim();
+    if (!fullName || !formData.email.trim() || !formData.phone.trim()) {
       showToast('Please fill in your name, email, and phone number');
       return;
     }
 
-    if (!formData.city.trim() || !formData.addressLine.trim()) {
+    if (!/\p{L}/u.test(fullName)) {
+      showToast('Please enter a valid full name using letters');
+      return;
+    }
+
+    const normalizedName = normalizeName(fullName);
+    const normalizedCity = normalizeName(city);
+    const knownCities = KNOWN_CITY_NAMES.map(normalizeName);
+    if (knownCities.includes(normalizedName) || (normalizedCity && normalizedName === normalizedCity)) {
+      showToast('Please enter your full name, not a city name');
+      return;
+    }
+
+    if (!city || !formData.addressLine.trim()) {
       showToast('Please enter your city and street address');
       return;
     }
 
     setSubmitting(true);
     const customer = {
-      fullName: formData.fullName.trim(),
+      fullName,
       email: formData.email.trim(),
       phone: formData.phone.trim(),
     };
     const shippingAddress = {
       governorate: formData.governorate,
-      city: formData.city.trim(),
+      city,
       addressLine: formData.addressLine.trim(),
       notes: formData.notes.trim(),
     };
@@ -374,7 +396,7 @@ export const CartCheckoutDrawer = ({ isOpen, onClose, initialStep = 'bag' }) => 
                     </select>
                   </label>
                   <label className="space-y-2 text-[10px] font-semibold uppercase tracking-[0.16em]">
-                    City / Area
+                    City
                     <input
                       type="text"
                       name="city"

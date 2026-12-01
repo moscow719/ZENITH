@@ -10,7 +10,6 @@ const EditProduct = lazy(() => import("./pages/Products/EditProduct"));
 const CategoriesPage = lazy(() => import("./pages/Categories"));
 const InventoryPage = lazy(() => import("./pages/Inventory"));
 const OrdersList = lazy(() => import("./pages/Orders/OrdersList"));
-const OrderDetails = lazy(() => import("./pages/Orders/OrderDetails"));
 const CustomersPage = lazy(() => import("./pages/Customers"));
 const ShippingPage = lazy(() => import("./pages/Shipping"));
 const CouponsPage = lazy(() => import("./pages/Coupons"));
@@ -41,10 +40,9 @@ export default function AdminApp() {
   const [loginNotice, setLoginNotice] = useState("");
   const [activeTab, setActiveTab] = useState("dashboard");
 
-  // Sub-views for Products and Orders
+  // Sub-views for Products
   const [productView, setProductView] = useState("list"); // "list" | "add" | "edit"
   const [editingProduct, setEditingProduct] = useState(null);
-  const [selectedOrder, setSelectedOrder] = useState(null);
 
   useEffect(() => {
     const handleInvalidSession = () => {
@@ -84,7 +82,6 @@ export default function AdminApp() {
   useEffect(() => {
     setProductView("list");
     setEditingProduct(null);
-    setSelectedOrder(null);
   }, [activeTab]);
 
   const handleLoginSuccess = (user) => {
@@ -121,7 +118,7 @@ export default function AdminApp() {
   const renderContent = () => {
     switch (activeTab) {
       case "dashboard":
-        return <DashboardPage />;
+        return <DashboardPage onNavigateInventory={() => setActiveTab("inventory")} />;
 
       case "products":
         if (productView === "add") {
@@ -164,17 +161,7 @@ export default function AdminApp() {
         return <InventoryPage />;
 
       case "orders":
-        if (selectedOrder) {
-          return (
-            <OrderDetails
-              order={selectedOrder}
-              onBack={() => setSelectedOrder(null)}
-            />
-          );
-        }
-        return (
-          <OrdersList onSelectOrder={(order) => setSelectedOrder(order)} />
-        );
+        return <OrdersList />;
 
       case "customers":
         return <CustomersPage />;
