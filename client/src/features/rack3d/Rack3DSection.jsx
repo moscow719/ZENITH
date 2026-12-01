@@ -859,7 +859,7 @@ export const Rack3DSection = ({ onReady }) => {
     RACK_PIECES.map((piece) => piece.defaultColorIndex)
   );
   const [selectedSize, setSelectedSize] = useState('');
-  const [mobileDetailsExpanded, setMobileDetailsExpanded] = useState(false);
+  const [detailsExpanded, setDetailsExpanded] = useState(false);
   const [autoSpin, setAutoSpin] = useState(false);
   const [zoomLevel, setZoomLevel] = useState(1);
   const [hoveredIndex, setHoveredIndex] = useState(-1);
@@ -1187,7 +1187,7 @@ export const Rack3DSection = ({ onReady }) => {
       runtime.rack.scale.x =
         runtime.isMobile && !isInspecting ? 0.68 : 1;
       runtime.camera.position.z +=
-        ((isInspecting ? (runtime.isMobile ? 6.6 : 5.9) : runtime.homeCameraDistance) -
+        ((isInspecting ? (runtime.isMobile ? 7.3 : 6.8) : runtime.homeCameraDistance) -
           runtime.camera.position.z) *
         0.08;
       runtime.railGroup.position.y +=
@@ -1210,24 +1210,24 @@ export const Rack3DSection = ({ onReady }) => {
           }
 
           item.group.position.lerp(
-            new THREE.Vector3(0, runtime.isMobile ? 0.62 : 0.72, 2.45),
+            new THREE.Vector3(0, 1.2, 2.55),
             0.11
           );
           item.group.rotation.x += (runtime.rotationX - item.group.rotation.x) * 0.18;
           item.group.rotation.y += (runtime.rotationY - item.group.rotation.y) * 0.18;
           item.group.rotation.z += (0 - item.group.rotation.z) * 0.15;
 
-          const scale = 1.22 * controls.zoomLevel;
+          const scale = 1.1 * controls.zoomLevel;
           item.group.scale.lerp(new THREE.Vector3(scale, scale, scale), 0.14);
           return;
         }
 
         const swayZ = Math.sin(elapsed * 1.15 + index * 0.9) * 0.025;
         const swayY = Math.sin(elapsed * 0.9 + index * 1.1) * 0.035;
-        const recedeZ = isInspecting ? -2.4 : isHovered ? 0.55 : 0;
-        const recedeY = isInspecting ? -1.4 : isHovered ? 0.14 : 0;
+        const recedeZ = isInspecting ? -3 : isHovered ? 0.55 : 0;
+        const recedeY = isInspecting ? -1 : isHovered ? 0.14 : 0;
         const targetPosition = new THREE.Vector3(
-          item.homePosition.x,
+          item.homePosition.x * (isInspecting ? 1.35 : 1),
           item.homePosition.y + recedeY,
           item.homePosition.z + swayZ + recedeZ
         );
@@ -1237,7 +1237,7 @@ export const Rack3DSection = ({ onReady }) => {
           (item.homeRotation.y + swayY + (isHovered ? 0.22 : 0) - item.group.rotation.y) *
           0.12;
         item.group.rotation.z += (item.homeRotation.z - item.group.rotation.z) * 0.12;
-        const scale = isInspecting ? 0.78 : isHovered ? 1.07 : 1;
+        const scale = isInspecting ? 0.62 : isHovered ? 1.07 : 1;
         item.group.scale.lerp(new THREE.Vector3(scale, scale, scale), 0.12);
       });
 
@@ -1352,7 +1352,7 @@ export const Rack3DSection = ({ onReady }) => {
     }
     pointerRef.current.dragging = false;
     setSelectedIndex(index);
-    setMobileDetailsExpanded(false);
+    setDetailsExpanded(false);
     setSelectedColorIndices((current) =>
       current.map((colorIndex, pieceIndex) =>
         pieceIndex === index ? piece.defaultColorIndex : colorIndex
@@ -1366,7 +1366,7 @@ export const Rack3DSection = ({ onReady }) => {
 
   const closeInspector = () => {
     setSelectedIndex(-1);
-    setMobileDetailsExpanded(false);
+    setDetailsExpanded(false);
     setAutoSpin(false);
     setZoomLevel(1);
     pointerRef.current.dragging = false;
@@ -1679,7 +1679,7 @@ export const Rack3DSection = ({ onReady }) => {
             aria-label={t('Garment details')}
             className="absolute inset-x-0 bottom-3 z-30 px-3 sm:bottom-5 sm:px-6"
           >
-            <div className={`mx-auto min-w-0 max-w-xl overflow-y-auto rounded-3xl border border-[#141413]/10 bg-[#F5F1EA]/95 p-3 shadow-2xl shadow-black/15 backdrop-blur-xl transition-[max-height] duration-300 ease-out sm:max-h-[calc(100svh-11rem)] sm:p-6 ${mobileDetailsExpanded ? 'max-h-[calc(100svh-7rem)]' : allSizesOutOfStock ? 'max-h-[180px]' : 'max-h-[128px]'}`}>
+            <div className={`mx-auto min-w-0 max-w-xl overflow-y-auto rounded-3xl border border-[#141413]/10 bg-[#F5F1EA]/95 p-3 shadow-2xl shadow-black/15 backdrop-blur-xl transition-[max-height] duration-300 ease-out sm:p-4 ${detailsExpanded ? 'max-h-[calc(100svh-7rem)]' : allSizesOutOfStock ? 'max-h-[210px]' : 'max-h-[190px]'}`}>
               <div className="border-b border-[#141413]/10 pb-2.5 sm:pb-3.5">
                 <div className="flex items-start justify-between gap-3">
                   <div className="min-w-0">
@@ -1692,7 +1692,7 @@ export const Rack3DSection = ({ onReady }) => {
                     <button
                       type="button"
                       onClick={() => openProductDetails(activeProduct, { colors: activePiece.colors })}
-                      className={`mt-1 min-h-11 items-center text-[9px] font-semibold uppercase tracking-[0.15em] text-[#77736C] underline underline-offset-2 transition hover:text-[#141413] sm:inline-flex ${mobileDetailsExpanded ? 'inline-flex' : 'hidden'}`}
+                      className={`mt-1 min-h-11 items-center text-[9px] font-semibold uppercase tracking-[0.15em] text-[#77736C] underline underline-offset-2 transition hover:text-[#141413] ${detailsExpanded ? 'inline-flex' : 'hidden'}`}
                     >
                       {t('View full details')}
                     </button>
@@ -1703,16 +1703,16 @@ export const Rack3DSection = ({ onReady }) => {
                 </div>
                 <button
                   type="button"
-                  onClick={() => setMobileDetailsExpanded((expanded) => !expanded)}
-                  aria-expanded={mobileDetailsExpanded}
-                  className="mt-1 flex min-h-11 w-full items-center justify-between text-left text-[10px] font-semibold uppercase tracking-[0.15em] text-[#4E4B45] sm:hidden"
+                  onClick={() => setDetailsExpanded((expanded) => !expanded)}
+                  aria-expanded={detailsExpanded}
+                  className="mt-1 flex min-h-11 w-full items-center justify-between text-left text-[10px] font-semibold uppercase tracking-[0.15em] text-[#4E4B45]"
                 >
-                  <span>{mobileDetailsExpanded ? t('Hide details') : t('View details / Select size')}</span>
-                  <span aria-hidden="true" className={`text-base transition-transform duration-300 ${mobileDetailsExpanded ? 'rotate-180' : ''}`}>⌄</span>
+                  <span>{detailsExpanded ? t('Hide details') : t('View details / Select size')}</span>
+                  <span aria-hidden="true" className={`text-base transition-transform duration-300 ${detailsExpanded ? 'rotate-180' : ''}`}>⌄</span>
                 </button>
               </div>
 
-              <div className={`${mobileDetailsExpanded ? 'mt-3.5 grid' : 'hidden'} min-w-0 grid-cols-1 items-start gap-3.5 sm:mt-3.5 sm:grid sm:grid-cols-2 sm:gap-5`}>
+              <div className={`${detailsExpanded ? 'mt-3.5 grid' : 'hidden'} min-w-0 grid-cols-1 items-start gap-3.5 sm:mt-3.5 sm:grid-cols-2 sm:gap-5`}>
                 <div>
                   <div className="mb-1.5 flex items-center justify-between gap-2">
                     <div className="flex items-center gap-2">
