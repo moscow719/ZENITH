@@ -1,6 +1,7 @@
 import React, { useState } from "react";
 import AdminSidebar from "../components/AdminSidebar";
 import AdminNavbar from "../components/AdminNavbar";
+import { useLanguage } from "../../../context/LanguageContext";
 
 const TAB_TITLES = {
   dashboard: "Dashboard Overview",
@@ -21,6 +22,7 @@ export default function AdminLayout({
   adminName = "Admin",
   children,
 }) {
+  const { language, t } = useLanguage();
   const [drawerOpen, setDrawerOpen] = useState(false);
   const selectTab = (tab) => {
     onSelectTab(tab);
@@ -30,14 +32,14 @@ export default function AdminLayout({
   return (
     <div className="flex min-h-screen bg-[#0B1120] text-slate-100">
       {drawerOpen ? (
-        <button type="button" aria-label="Close navigation menu" onClick={() => setDrawerOpen(false)} className="fixed inset-0 z-40 bg-black/60 md:hidden" />
+        <button type="button" aria-label={t('Close navigation menu')} onClick={() => setDrawerOpen(false)} className="fixed inset-0 z-40 bg-black/60 md:hidden" />
       ) : null}
-      <div className={`fixed inset-y-0 left-0 z-50 transition-transform duration-200 md:sticky md:top-0 md:z-30 md:translate-x-0 ${drawerOpen ? "translate-x-0" : "-translate-x-full"}`}>
+      <div className={`admin-mobile-drawer fixed inset-y-0 z-50 border-slate-800/80 transition-transform duration-200 md:sticky md:top-0 md:z-30 md:translate-x-0 ${language === 'ar' ? 'right-0' : 'left-0'} ${drawerOpen ? "translate-x-0" : language === 'ar' ? "translate-x-full" : "-translate-x-full"}`}>
         <AdminSidebar activeTab={activeTab} onSelectTab={selectTab} onLogout={onLogout} onClose={() => setDrawerOpen(false)} />
       </div>
       <div className="flex min-h-screen min-w-0 flex-1 flex-col bg-[#0B1120]">
         <AdminNavbar
-          title={TAB_TITLES[activeTab] || "Admin"}
+          title={t(TAB_TITLES[activeTab] || "Admin")}
           adminName={adminName}
           onMenuToggle={() => setDrawerOpen(true)}
         />

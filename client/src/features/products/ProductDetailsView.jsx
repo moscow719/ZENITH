@@ -1,5 +1,6 @@
 import React, { useEffect, useMemo, useState } from 'react';
 import { useStore } from '../../context/StoreContext';
+import { useLanguage } from '../../context/LanguageContext';
 
 const SIZE_OPTIONS = ['XS', 'S', 'M', 'L', 'XL', 'XXL'];
 const TABS = ['Details', 'Materials', 'Size & Fit', 'Shipping & Returns'];
@@ -37,7 +38,11 @@ const toColorOptions = (product) => {
         ? color.hex || color.colorHex
         : null;
       const paletteKey = name.toLowerCase().split(/[\s-]/)[0];
-      return { name, hex: hex || COLOR_PALETTE[paletteKey] || '#B8B1A5' };
+      return {
+        name,
+        nameAr: typeof color === 'object' ? color.nameAr || color.labelAr : '',
+        hex: hex || COLOR_PALETTE[paletteKey] || '#B8B1A5',
+      };
     });
   }
 
@@ -77,6 +82,7 @@ const TrustMark = ({ title, children }) => (
 );
 
 export default function ProductDetailsView() {
+  const { language, t, formatPrice, productText, colorName } = useLanguage();
   const {
     products,
     productDetails: product,
@@ -180,9 +186,9 @@ export default function ProductDetailsView() {
   };
 
   const detailPoints = [
-    ['Category', product.categoryName || 'Atelier Wardrobe'],
+    ['Category', productText(product, 'categoryName') || t('Atelier Wardrobe')],
     ['Reference', product.sku || '—'],
-    ['Availability', availableCount > 0 ? `${availableCount} pieces across sizes` : 'Check size availability'],
+    ['Availability', availableCount > 0 ? t('{{count}} pieces across sizes', { count: availableCount }) : t('Check size availability')],
   ];
   if (product.fit) detailPoints.push(['Fit', product.fit]);
   if (product.material || product.materials) detailPoints.push(['Material', materials.join(', ') || String(product.material || '')]);
@@ -192,13 +198,13 @@ export default function ProductDetailsView() {
       <header className="sticky top-0 z-30 border-b border-[#141413]/10 bg-[#F5F1EA]/95 backdrop-blur-md">
         <div className="mx-auto flex min-w-0 max-w-7xl items-center justify-between gap-3 px-3 py-3 sm:gap-4 sm:px-7 lg:px-10">
           <div className="min-w-0">
-            <p className="text-[8px] uppercase tracking-[0.24em] text-[#77736C]">Atelier Wardrobe</p>
-            <p className="atelier-serif truncate text-lg sm:text-xl">Product Details</p>
+            <p className="text-[8px] uppercase tracking-[0.24em] text-[#77736C]">{t('Atelier Wardrobe')}</p>
+            <p className="atelier-serif truncate text-lg sm:text-xl">{t('Product Details')}</p>
           </div>
           <button
             type="button"
             onClick={closeProductDetails}
-            aria-label="Close product details"
+            aria-label={t('Close product details')}
             className="flex h-10 w-10 shrink-0 items-center justify-center border border-[#141413]/20 text-xl transition hover:bg-[#141413] hover:text-[#F5F1EA]"
           >
             ×
@@ -208,7 +214,7 @@ export default function ProductDetailsView() {
 
       {productDetailsLoading && (
         <div className="border-b border-[#141413]/10 bg-[#EDE7DC] px-4 py-2 text-center text-[9px] uppercase tracking-[0.16em] text-[#77736C]">
-          Refreshing product details…
+          {t('Refreshing product details…')}
         </div>
       )}
 
@@ -221,7 +227,7 @@ export default function ProductDetailsView() {
                   key={`${image}-${index}`}
                   type="button"
                   onClick={() => setSelectedImage(image)}
-                  aria-label={`Show product image ${index + 1}`}
+                  aria-label={t('Show product image {{number}}', { number: index + 1 })}
                   aria-pressed={activeImage === image}
                   className={`aspect-[4/5] w-full overflow-hidden border transition ${
                     activeImage === image ? 'border-[#141413]' : 'border-[#141413]/10 opacity-65 hover:opacity-100'
@@ -244,7 +250,7 @@ export default function ProductDetailsView() {
               {activeImage ? (
                 <img
                   src={activeImage}
-                  alt={product.title}
+                  alt={productText(product, 'title')}
                   loading="eager"
                   decoding="async"
                   width="800"
@@ -253,12 +259,12 @@ export default function ProductDetailsView() {
                 />
               ) : (
                 <div className="flex min-h-[360px] items-center justify-center text-[10px] uppercase tracking-[0.18em] text-[#77736C] sm:min-h-[520px]">
-                  Product image unavailable
+                  {t('Product image unavailable')}
                 </div>
               )}
               {activeColor && (
                 <span className="absolute bottom-4 left-4 border border-white/50 bg-[#F5F1EA]/90 px-3 py-2 text-[9px] uppercase tracking-[0.15em] shadow-sm">
-                  {activeColor.name}
+                  {colorName(activeColor)}
                 </span>
               )}
               <button
@@ -267,7 +273,7 @@ export default function ProductDetailsView() {
                 disabled={!activeImage}
                 className="absolute right-3 top-3 border border-[#141413]/15 bg-[#F5F1EA]/90 px-3 py-2 text-[9px] font-semibold uppercase tracking-[0.15em] transition hover:bg-white disabled:opacity-40"
               >
-                Zoom image
+                {t('Zoom image')}
               </button>
             </div>
           </div>
@@ -275,47 +281,51 @@ export default function ProductDetailsView() {
           <div className="flex flex-col justify-center py-1 lg:py-8">
             <div className="flex flex-wrap items-center gap-2">
               <span className="bg-[#141413] px-3 py-1.5 text-[8px] font-semibold uppercase tracking-[0.18em] text-[#F5F1EA]">
-                {getProductBadge(product)}
+                {t(getProductBadge(product))}
               </span>
               {product.categoryName && (
                 <span className="text-[9px] uppercase tracking-[0.17em] text-[#77736C]">
-                  {product.categoryName}
+                  {productText(product, 'categoryName')}
                 </span>
               )}
             </div>
 
             <h1 className="atelier-serif mt-4 text-4xl leading-[0.98] sm:text-5xl lg:text-6xl">
-              {product.title}
+              {productText(product, 'title')}
             </h1>
 
             <div className="mt-4 flex flex-wrap items-center gap-2 text-[10px] text-[#6E6A63]">
-              <span className="tracking-[0.12em] text-[#8B6D40]" aria-label={rating ? `${rating} out of 5 stars` : 'No ratings yet'}>
+              <span className="tracking-[0.12em] text-[#8B6D40]" aria-label={rating ? t('{{rating}} out of 5 stars', { rating }) : t('No ratings yet')}>
                 {Array.from({ length: 5 }, (_, index) => rating >= index + 1 ? '★' : '☆').join('')}
               </span>
-              <span>{rating > 0 ? `${rating.toFixed(1)} · ${reviews} ${reviews === 1 ? 'review' : 'reviews'}` : 'New · No reviews yet'}</span>
-              {product.sku && <span className="border-l border-[#141413]/20 pl-2">Ref. {product.sku}</span>}
+              <span>{rating > 0 ? t(reviews === 1 ? '{{count}} review' : '{{count}} reviews', { count: `${rating.toFixed(1)} · ${reviews}` }) : t('New · No reviews yet')}</span>
+              {product.sku && <span className="border-l border-[#141413]/20 pl-2">{t('Ref.')} <bdi dir="ltr">{product.sku}</bdi></span>}
             </div>
 
             <div className="mt-5 flex flex-wrap items-baseline gap-3">
-              <span className="text-xl font-semibold tabular-nums">${currentPrice.toFixed(2)}</span>
+              <bdi dir="ltr" className="text-xl font-semibold tabular-nums">{formatPrice(currentPrice)}</bdi>
               {isDiscounted && (
                 <>
-                  <span className="text-sm text-[#817B72] line-through">${compareAtPrice.toFixed(2)}</span>
+                  <bdi dir="ltr" className="text-sm text-[#817B72] line-through">{formatPrice(compareAtPrice)}</bdi>
                   <span className="border border-[#141413]/15 px-2 py-1 text-[8px] font-semibold uppercase tracking-[0.14em]">
-                    Save {discountPercent}%
+                    {t('Save {{percent}}%', { percent: discountPercent })}
                   </span>
                 </>
               )}
             </div>
 
             <p className="mt-4 max-w-xl text-sm leading-6 text-[#6E6A63]">
-              {product.description || 'A considered Atelier Wardrobe piece, designed to become part of your everyday rotation.'}
+              {language === 'ar'
+                ? product.descriptionAr || product.translations?.ar?.description
+                  ? product.descriptionAr || product.translations?.ar?.description
+                  : t('A considered Atelier Wardrobe piece, designed to become part of your everyday rotation.')
+                : product.description || t('A considered Atelier Wardrobe piece, designed to become part of your everyday rotation.')}
             </p>
 
             <div className="mt-6 border-t border-[#141413]/10 pt-5">
               <div className="flex items-center justify-between gap-3">
-                <span className="text-[9px] font-semibold uppercase tracking-[0.17em]">Color</span>
-                <span className="text-[10px] text-[#6E6A63]">{activeColor?.name || 'As shown'}</span>
+                <span className="text-[9px] font-semibold uppercase tracking-[0.17em]">{t('Color')}</span>
+                <span className="text-[10px] text-[#6E6A63]">{activeColor ? colorName(activeColor) : t('As shown')}</span>
               </div>
               <div className="mt-3 flex flex-wrap gap-3">
                 {colors.map((color) => (
@@ -323,9 +333,9 @@ export default function ProductDetailsView() {
                     key={color.name}
                     type="button"
                     onClick={() => setSelectedColorName(color.name)}
-                    aria-label={`Select ${color.name}`}
+                    aria-label={t('Select {{color}}', { color: colorName(color) })}
                     aria-pressed={selectedColorName === color.name}
-                    title={color.name}
+                    title={colorName(color)}
                     className={`h-8 w-8 rounded-full transition ${
                       selectedColorName === color.name
                         ? 'ring-2 ring-[#F5F1EA] ring-offset-2 ring-offset-[#141413]'
@@ -339,13 +349,13 @@ export default function ProductDetailsView() {
 
             <div className="mt-6 border-t border-[#141413]/10 pt-5">
               <div className="flex items-center justify-between gap-3">
-                <span className="text-[9px] font-semibold uppercase tracking-[0.17em]">Select size</span>
+                <span className="text-[9px] font-semibold uppercase tracking-[0.17em]">{t('Select size')}</span>
                 <button
                   type="button"
                   onClick={() => setSizeGuideOpen(true)}
                   className="inline-flex min-h-11 items-center px-3 text-[9px] uppercase tracking-[0.13em] text-[#6E6A63] underline underline-offset-4 transition hover:text-[#141413]"
                 >
-                  Size Guide
+                  {t('Size Guide')}
                 </button>
               </div>
               <div className="mt-3 grid grid-cols-3 gap-2 sm:grid-cols-6">
@@ -359,22 +369,24 @@ export default function ProductDetailsView() {
                       disabled={unavailable}
                       onClick={() => setSelectedSize(size)}
                       aria-pressed={selectedSize === size}
-                      aria-label={unavailable ? `${size}, out of stock` : `Select size ${size}`}
+                      aria-label={unavailable ? t('{{size}}, out of stock', { size }) : t('Select size {{size}}', { size })}
                       className={`flex min-h-[54px] flex-col items-center justify-center border text-[10px] font-semibold transition ${
                         selectedSize === size
                           ? 'border-[#141413] bg-[#141413] text-[#F5F1EA]'
                           : 'border-[#141413]/20 hover:border-[#141413]'
                       } disabled:cursor-not-allowed disabled:opacity-30`}
                     >
-                      <span className={unavailable ? 'line-through' : ''}>{size}</span>
-                      {unavailable && <span className="mt-0.5 text-[8px] font-medium uppercase tracking-wide text-[#6E6A63]">Sold out</span>}
+                      <bdi dir="ltr" className={unavailable ? 'line-through' : ''}>{size}</bdi>
+                      {unavailable && <span className="mt-0.5 text-[8px] font-medium uppercase tracking-wide text-[#6E6A63]">{t('Sold out')}</span>}
                     </button>
                   );
                 })}
               </div>
               {hasSizeStock && (
                 <p className="mt-2 text-[9px] text-[#77736C]">
-                  {selectedSizeInStock ? `${stockForSize(selectedSize)} available in ${selectedSize}` : `${selectedSize} is currently unavailable`}
+                  {selectedSizeInStock
+                    ? t('{{count}} available in {{size}}', { count: stockForSize(selectedSize), size: selectedSize })
+                    : t('{{size}} is currently unavailable', { size: selectedSize })}
                 </p>
               )}
             </div>
@@ -386,13 +398,13 @@ export default function ProductDetailsView() {
                 disabled={!selectedSizeInStock}
                 className="min-h-14 w-full flex-1 bg-[#141413] px-4 text-[10px] font-semibold uppercase tracking-[0.14em] text-[#F5F1EA] transition hover:bg-[#343431] disabled:cursor-not-allowed disabled:opacity-40 sm:px-5 sm:tracking-[0.18em]"
               >
-                Add to Bag
+                {t('Add to Bag')}
               </button>
               <button
                 type="button"
                 onClick={() => toggleWishlist(product)}
                 aria-pressed={isWishlisted}
-                aria-label={isWishlisted ? 'Remove from wishlist' : 'Add to wishlist'}
+                aria-label={t(isWishlisted ? 'Remove from wishlist' : 'Add to wishlist')}
                 className={`flex min-h-14 w-full shrink-0 items-center justify-center border text-xl transition sm:w-14 ${
                   isWishlisted
                     ? 'border-[#141413] bg-[#141413] text-[#F5F1EA]'
@@ -404,17 +416,17 @@ export default function ProductDetailsView() {
             </div>
 
             <div className="mt-5 grid grid-cols-3 gap-2">
-              <TrustMark title="Free Shipping">
+              <TrustMark title={t('Free Shipping')}>
                 <svg viewBox="0 0 24 24" className="h-4 w-4" fill="none" stroke="currentColor" strokeWidth="1.5" aria-hidden="true">
                   <path d="M3 7h11v10H3zM14 10h4l3 3v4h-7zM7 19a2 2 0 1 0 0-4 2 2 0 0 0 0 4ZM18 19a2 2 0 1 0 0-4 2 2 0 0 0 0 4Z" />
                 </svg>
               </TrustMark>
-              <TrustMark title="Easy Returns">
+              <TrustMark title={t('Easy Returns')}>
                 <svg viewBox="0 0 24 24" className="h-4 w-4" fill="none" stroke="currentColor" strokeWidth="1.5" aria-hidden="true">
                   <path d="M4 7v5h5M5 12a7 7 0 1 0 2-5" />
                 </svg>
               </TrustMark>
-              <TrustMark title="Secure Payment">
+              <TrustMark title={t('Secure Payment')}>
                 <svg viewBox="0 0 24 24" className="h-4 w-4" fill="none" stroke="currentColor" strokeWidth="1.5" aria-hidden="true">
                   <rect x="5" y="10" width="14" height="11" rx="1.5" />
                   <path d="M8 10V7a4 4 0 0 1 8 0v3m-4 4v3" />
@@ -425,7 +437,7 @@ export default function ProductDetailsView() {
         </section>
 
         <section className="mt-14 border-t border-[#141413]/15 pt-8 sm:mt-20 sm:pt-10">
-          <div className="flex gap-5 overflow-x-auto border-b border-[#141413]/15" role="tablist" aria-label="Product information">
+          <div className="flex gap-5 overflow-x-auto border-b border-[#141413]/15" role="tablist" aria-label={t('Product information')}>
             {TABS.map((tab) => (
               <button
                 key={tab}
@@ -438,31 +450,33 @@ export default function ProductDetailsView() {
                   activeTab === tab ? 'border-[#141413] text-[#141413]' : 'border-transparent text-[#858076] hover:text-[#141413]'
                 }`}
               >
-                {tab}
+                {t(tab)}
               </button>
             ))}
           </div>
 
           <div role="tabpanel" aria-labelledby={`product-tab-${activeTab.replaceAll(' ', '-').toLowerCase()}`} className="grid gap-8 py-8 sm:grid-cols-2 sm:py-10 lg:gap-16">
             <div>
-              <p className="text-[8px] uppercase tracking-[0.22em] text-[#8A847A]">{activeTab}</p>
+              <p className="text-[8px] uppercase tracking-[0.22em] text-[#8A847A]">{t(activeTab)}</p>
               <h2 className="atelier-serif mt-2 text-3xl">
-                {activeTab === 'Details' && 'Made to be lived in.'}
-                {activeTab === 'Materials' && 'The fabric story.'}
-                {activeTab === 'Size & Fit' && 'Find your fit.'}
-                {activeTab === 'Shipping & Returns' && 'From our studio to you.'}
+                {activeTab === 'Details' && t('Made to be lived in.')}
+                {activeTab === 'Materials' && t('The fabric story.')}
+                {activeTab === 'Size & Fit' && t('Find your fit.')}
+                {activeTab === 'Shipping & Returns' && t('From our studio to you.')}
               </h2>
 
               {activeTab === 'Details' && (
                 <>
                   <p className="mt-3 text-sm leading-6 text-[#6E6A63]">
-                    {product.description || 'A considered piece from the Atelier Wardrobe collection.'}
+                    {language === 'ar'
+                      ? product.descriptionAr || product.translations?.ar?.description || t('A considered piece from the Atelier Wardrobe collection.')
+                      : product.description || t('A considered piece from the Atelier Wardrobe collection.')}
                   </p>
                   <ul className="mt-5 divide-y divide-[#141413]/10 border-y border-[#141413]/10">
                     {features.map((feature) => <li key={feature} className="py-3 text-xs text-[#4F4B44]">{feature}</li>)}
                     {detailPoints.map(([label, value]) => (
                       <li key={label} className="flex justify-between gap-4 py-3 text-xs">
-                        <span className="text-[#77736C]">{label}</span><span className="text-right font-medium">{value}</span>
+                        <span className="text-[#77736C]">{t(label)}</span><span className="text-right font-medium">{label === 'Reference' && value !== '—' ? <bdi dir="ltr">{value}</bdi> : value}</span>
                       </li>
                     ))}
                   </ul>
@@ -476,23 +490,23 @@ export default function ProductDetailsView() {
                   </ul>
                 ) : (
                   <p className="mt-3 text-sm leading-6 text-[#6E6A63]">
-                    Material details have not been added to this product record yet. Contact the studio if you need fabric information before ordering.
+                    {t('Material details have not been added to this product record yet. Contact the studio if you need fabric information before ordering.')}
                   </p>
                 )
               )}
 
               {activeTab === 'Size & Fit' && (
                 <div className="mt-3 text-sm leading-6 text-[#6E6A63]">
-                  <p>{product.fit || 'Select your size above. Availability is shown for each size using current stock.'}</p>
+                  <p>{language === 'ar' && !product.fit ? t('Select your size above. Availability is shown for each size using current stock.') : product.fit || t('Select your size above. Availability is shown for each size using current stock.')}</p>
                   <button type="button" onClick={() => setSizeGuideOpen(true)} className="mt-4 text-[9px] font-semibold uppercase tracking-[0.15em] text-[#141413] underline underline-offset-4">
-                    Open Size Guide
+                    {t('Open Size Guide')}
                   </button>
                 </div>
               )}
 
               {activeTab === 'Shipping & Returns' && (
                 <p className="mt-3 text-sm leading-6 text-[#6E6A63]">
-                  Shipping cost and complimentary-shipping eligibility are confirmed at checkout for your delivery zone. For return or exchange questions, contact Atelier Wardrobe before placing your order.
+                  {t('Shipping cost and complimentary-shipping eligibility are confirmed at checkout for your delivery zone. For return or exchange questions, contact Atelier Wardrobe before placing your order.')}
                 </p>
               )}
             </div>
@@ -501,7 +515,7 @@ export default function ProductDetailsView() {
               {imageList[1] || imageList[0] ? (
                 <img
                   src={imageList[1] || imageList[0]}
-                  alt={`${product.title} detail`}
+                  alt={`${productText(product, 'title')} detail`}
                   loading="lazy"
                   decoding="async"
                   width="800"
@@ -509,9 +523,9 @@ export default function ProductDetailsView() {
                   className="absolute inset-0 h-full w-full object-cover"
                 />
               ) : (
-                <div className="flex min-h-64 items-center justify-center text-[9px] uppercase tracking-[0.15em] text-[#77736C]">Atelier Wardrobe</div>
+                <div className="flex min-h-64 items-center justify-center text-[9px] uppercase tracking-[0.15em] text-[#77736C]">{t('Atelier Wardrobe')}</div>
               )}
-              <span className="absolute bottom-3 left-3 bg-[#F5F1EA]/90 px-3 py-2 text-[8px] uppercase tracking-[0.16em]">A closer look</span>
+              <span className="absolute bottom-3 left-3 bg-[#F5F1EA]/90 px-3 py-2 text-[8px] uppercase tracking-[0.16em]">{t('A closer look')}</span>
             </div>
           </div>
         </section>
@@ -520,10 +534,10 @@ export default function ProductDetailsView() {
           <section className="border-t border-[#141413]/15 pt-8 sm:pt-10">
             <div className="mb-6 flex items-end justify-between gap-4">
               <div>
-                <p className="text-[8px] uppercase tracking-[0.22em] text-[#8A847A]">Continue exploring</p>
-                <h2 className="atelier-serif mt-1 text-3xl sm:text-4xl">You May Also Like</h2>
+                <p className="text-[8px] uppercase tracking-[0.22em] text-[#8A847A]">{t('Continue exploring')}</p>
+                <h2 className="atelier-serif mt-1 text-3xl sm:text-4xl">{t('You May Also Like')}</h2>
               </div>
-              <span className="hidden text-[9px] uppercase tracking-[0.16em] text-[#77736C] sm:block">Selected for you</span>
+              <span className="hidden text-[9px] uppercase tracking-[0.16em] text-[#77736C] sm:block">{t('Selected for you')}</span>
             </div>
             <div className="grid grid-cols-2 gap-3 sm:grid-cols-4 sm:gap-5">
               {relatedProducts.map((related) => (
@@ -536,7 +550,7 @@ export default function ProductDetailsView() {
                   <div className="aspect-[4/5] overflow-hidden bg-[#EDE7DC]">
                     <img
                       src={related.images?.front || '/image_e98eb2.jpg'}
-                      alt={related.title}
+                      alt={productText(related, 'title')}
                       loading="lazy"
                       decoding="async"
                       width="800"
@@ -544,9 +558,9 @@ export default function ProductDetailsView() {
                       className="h-full w-full object-cover transition duration-500 group-hover:scale-[1.04]"
                     />
                   </div>
-                  <p className="mt-3 line-clamp-1 text-[8px] uppercase tracking-[0.15em] text-[#77736C]">{related.categoryName}</p>
-                  <span className="mt-1 block line-clamp-2 font-serif text-base leading-tight sm:text-lg">{related.title}</span>
-                  <span className="mt-1 block text-xs font-semibold">${Number(related.price || 0).toFixed(2)}</span>
+                  <p className="mt-3 line-clamp-1 text-[8px] uppercase tracking-[0.15em] text-[#77736C]">{productText(related, 'categoryName')}</p>
+                  <span className="mt-1 block line-clamp-2 font-serif text-base leading-tight sm:text-lg">{productText(related, 'title')}</span>
+                  <bdi dir="ltr" className="mt-1 block text-xs font-semibold">{formatPrice(related.price)}</bdi>
                 </button>
               ))}
             </div>
@@ -564,13 +578,13 @@ export default function ProductDetailsView() {
           <section role="dialog" aria-modal="true" aria-labelledby="size-guide-title" className="w-full max-w-md border border-[#141413]/15 bg-[#F5F1EA] p-5 shadow-2xl sm:p-7">
             <div className="flex items-start justify-between gap-4 border-b border-[#141413]/10 pb-4">
               <div>
-                <p className="text-[8px] uppercase tracking-[0.2em] text-[#77736C]">Atelier Wardrobe</p>
-                <h2 id="size-guide-title" className="atelier-serif text-3xl">Size Guide</h2>
+                <p className="text-[8px] uppercase tracking-[0.2em] text-[#77736C]">{t('Atelier Wardrobe')}</p>
+                <h2 id="size-guide-title" className="atelier-serif text-3xl">{t('Size Guide')}</h2>
               </div>
-              <button type="button" onClick={() => setSizeGuideOpen(false)} aria-label="Close size guide" className="flex h-9 w-9 items-center justify-center border border-[#141413]/20 text-lg">×</button>
+              <button type="button" onClick={() => setSizeGuideOpen(false)} aria-label={t('Close size guide')} className="flex h-9 w-9 items-center justify-center border border-[#141413]/20 text-lg">×</button>
             </div>
             <p className="mt-4 text-xs leading-5 text-[#6E6A63]">
-              Select the size you usually wear. Stock availability for this piece is shown beside each size on the product page.
+              {t('Select the size you usually wear. Stock availability for this piece is shown beside each size on the product page.')}
             </p>
             <div className="mt-5 grid grid-cols-3 gap-2 sm:grid-cols-6">
               {SIZE_OPTIONS.map((size) => {
@@ -578,21 +592,21 @@ export default function ProductDetailsView() {
                 const unavailable = hasSizeStock && stock <= 0;
                 return (
                   <div key={size} className={`border p-2 text-center ${unavailable ? 'border-[#141413]/5 opacity-40' : 'border-[#141413]/15'}`}>
-                    <p className="text-[10px] font-semibold">{size}</p>
-                    <p className="mt-1 text-[8px] text-[#77736C]">{hasSizeStock ? (unavailable ? 'Sold out' : `${stock} left`) : '—'}</p>
+                    <p className="text-[10px] font-semibold"><bdi dir="ltr">{size}</bdi></p>
+                    <p className="mt-1 text-[8px] text-[#77736C]">{hasSizeStock ? (unavailable ? t('Sold out') : t('{{count}} left', { count: stock })) : '—'}</p>
                   </div>
                 );
               })}
             </div>
-            <p className="mt-4 text-[9px] leading-4 text-[#8A847A]">Exact garment measurements are not available for this product.</p>
+            <p className="mt-4 text-[9px] leading-4 text-[#8A847A]">{t('Exact garment measurements are not available for this product.')}</p>
           </section>
         </div>
       )}
 
       {zoomOpen && activeImage && (
         <div className="fixed inset-0 z-[100] flex items-center justify-center bg-[#141413]/95 p-4" onClick={() => setZoomOpen(false)}>
-          <button type="button" onClick={() => setZoomOpen(false)} aria-label="Close image zoom" className="absolute right-4 top-4 z-10 flex h-10 w-10 items-center justify-center border border-white/30 text-xl text-white">×</button>
-          <img src={activeImage} alt={product.title} loading="eager" decoding="async" width="800" height="1000" className="max-h-full max-w-full object-contain" />
+          <button type="button" onClick={() => setZoomOpen(false)} aria-label={t('Close image zoom')} className="absolute right-4 top-4 z-10 flex h-10 w-10 items-center justify-center border border-white/30 text-xl text-white">×</button>
+          <img src={activeImage} alt={productText(product, 'title')} loading="eager" decoding="async" width="800" height="1000" className="max-h-full max-w-full object-contain" />
         </div>
       )}
     </div>

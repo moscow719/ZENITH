@@ -1,10 +1,12 @@
 import React, { useState, useMemo } from 'react';
 import { useStore } from '../../context/StoreContext';
+import { useLanguage } from '../../context/LanguageContext';
 
 const CATEGORIES = ['All', 'Sweatshirts', 'Hoodies', 'Crewnecks'];
 const SIZES = ['S', 'M', 'L', 'XL'];
 
 export const CatalogSection = () => {
+  const { t, formatPrice, productText } = useLanguage();
   const { products, wishlist, toggleWishlist, addToCart, openProductDetails } = useStore();
   const [selectedCategory, setSelectedCategory] = useState('All');
   const [sortBy, setSortBy] = useState('featured');
@@ -40,10 +42,10 @@ export const CatalogSection = () => {
       <div className="flex flex-col md:flex-row md:items-end justify-between gap-6 mb-10 border-b border-[#141413]/15 pb-6">
         <div>
           <p className="text-xs uppercase tracking-[0.22em] text-[#6E6A63] mb-2">
-            ATELIER WARDROBE — COLLECTION
+            {t('ATELIER WARDROBE — COLLECTION')}
           </p>
           <h2 className="text-3xl sm:text-4xl font-serif tracking-tight text-[#141413]">
-            Curated Pieces
+            {t('Curated Pieces')}
           </h2>
         </div>
 
@@ -62,21 +64,21 @@ export const CatalogSection = () => {
                       : 'bg-transparent text-[#141413] border-[#141413]/25 hover:border-[#141413]'
                   }`}
                 >
-                  {cat}
+                  {cat === 'All' ? t('All') : t(cat)}
                 </button>
               );
             })}
           </div>
 
           <select
-            aria-label="Sort products"
+            aria-label={t('Sort products')}
             value={sortBy}
             onChange={(e) => setSortBy(e.target.value)}
             className="px-3 py-2 text-xs uppercase tracking-wider bg-[#EDE7DC] text-[#141413] border border-[#141413]/25 focus:outline-none"
           >
-            <option value="featured">Sort: Featured</option>
-            <option value="price_asc">Price: Low to High</option>
-            <option value="price_desc">Price: High to Low</option>
+            <option value="featured">{t('Sort: Featured')}</option>
+            <option value="price_asc">{t('Price: Low to High')}</option>
+            <option value="price_desc">{t('Price: High to Low')}</option>
           </select>
         </div>
       </div>
@@ -104,12 +106,12 @@ export const CatalogSection = () => {
                   <button
                     type="button"
                     onClick={() => openProductDetails(product)}
-                    aria-label={`View details for ${product.title}`}
+                    aria-label={t('View details for {{title}}', { title: productText(product, 'title') })}
                     className="block h-full w-full cursor-zoom-in text-left"
                   >
                     <img
                       src={displayImg}
-                      alt={product.title}
+                      alt={productText(product, 'title')}
                       loading="lazy"
                       decoding="async"
                       width="800"
@@ -121,7 +123,7 @@ export const CatalogSection = () => {
                   <button
                     type="button"
                     onClick={() => toggleWishlist(product)}
-                    aria-label="Toggle wishlist"
+                    aria-label={t('Toggle wishlist')}
                     className={`absolute top-3 right-3 w-9 h-9 flex items-center justify-center border text-sm transition ${
                       isWishlisted
                         ? 'bg-[#141413] text-[#F5F1EA] border-[#141413]'
@@ -133,14 +135,14 @@ export const CatalogSection = () => {
 
                   {product.isFeatured && (
                     <span className="absolute top-3 left-3 px-2.5 py-1 text-[10px] uppercase tracking-[0.18em] bg-[#141413] text-[#F5F1EA]">
-                      Featured
+                      {t('Featured')}
                     </span>
                   )}
                 </div>
 
                 <div className="p-4 pb-2">
                   <p className="text-[11px] uppercase tracking-[0.16em] text-[#6E6A63] mb-1">
-                    {product.categoryName}
+                    {productText(product, 'categoryName')}
                   </p>
                   <h3 className="text-base font-medium text-[#141413] leading-snug">
                     <button
@@ -148,11 +150,11 @@ export const CatalogSection = () => {
                       onClick={() => openProductDetails(product)}
                       className="text-left transition hover:underline hover:underline-offset-4"
                     >
-                      {product.title}
+                      {productText(product, 'title')}
                     </button>
                   </h3>
                   <p className="mt-1.5 text-sm font-semibold text-[#141413]">
-                    ${Number(product.price).toFixed(2)}
+                    <bdi dir="ltr">{formatPrice(product.price)}</bdi>
                   </p>
                 </div>
               </div>
@@ -180,7 +182,7 @@ export const CatalogSection = () => {
                   onClick={() => addToCart(product, activeSize, 1)}
                   className="w-full py-2.5 px-4 bg-[#141413] text-[#F5F1EA] text-xs uppercase tracking-[0.18em] hover:bg-[#2B2B29] transition"
                 >
-                  Add to Bag
+                  {t('Add to Bag')}
                 </button>
               </div>
             </article>
