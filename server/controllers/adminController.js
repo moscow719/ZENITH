@@ -3,11 +3,65 @@ const Product = require('../models/Product');
 const InventoryLog = require('../models/InventoryLog');
 
 const ORDER_STATUSES = Order.schema.path('orderStatus').enumValues;
+const ACTIONABLE_ORDER_STATUSES = ['pending', 'confirmed', 'processing'];
+
+const sumOrderTotalWhenPayment = (paymentStatus) => ({
+  $sum: {
+    $cond: [
+      {
+        $and: [
+          { $eq: ['$paymentStatus', paymentStatus] },
+          { $ne: ['$orderStatus', 'cancelled'] },
+        ],
+      },
+      { $ifNull: ['$total', 0] },
+      0,
+    ],
+  },
+});
+
+// One grouped pass per order status; only a handful of rows reach Node.
+const ORDER_METRICS_PIPELINE = [
+  {
+    $group: {
+      _id: '$orderStatus',
+      count: { $sum: 1 },
+      paidRevenue: sumOrderTotalWhenPayment('paid'),
+      pendingRevenue: sumOrderTotalWhenPayment('pending'),
+    },
+  },
+];
+
+const roundCurrency = (value) => Math.round(Number(value || 0) * 100) / 100;
+
+const summarizeOrderMetrics = (statusGroups) => {
+  const ordersByStatus = Object.fromEntries(ORDER_STATUSES.map((status) => [status, 0]));
+  let totalOrders = 0;
+  let totalRevenue = 0;
+  let pendingRevenue = 0;
+  let actionableOrdersCount = 0;
+
+  for (const group of statusGroups) {
+    totalOrders += group.count;
+    totalRevenue += group.paidRevenue;
+    pendingRevenue += group.pendingRevenue;
+    if (Object.hasOwn(ordersByStatus, group._id)) ordersByStatus[group._id] = group.count;
+    if (ACTIONABLE_ORDER_STATUSES.includes(group._id)) actionableOrdersCount += group.count;
+  }
+
+  return {
+    ordersByStatus,
+    totalOrders,
+    totalRevenue: roundCurrency(totalRevenue),
+    pendingRevenue: roundCurrency(pendingRevenue),
+    actionableOrdersCount,
+  };
+};
 
 const getDashboard = async (req, res, next) => {
   try {
-    const [orders, totalProducts, lowStockCount, lowStockItems, recentOrders] = await Promise.all([
-      Order.find().select('total paymentStatus orderStatus').lean(),
+    const [statusGroups, totalProducts, lowStockCount, lowStockItems, recentOrders] = await Promise.all([
+      Order.aggregate(ORDER_METRICS_PIPELINE),
       Product.countDocuments({ isActive: true }),
       Product.countDocuments({ isActive: true, totalStock: { $lte: 5 } }),
       Product.find({ isActive: true, totalStock: { $lte: 5 } })
@@ -18,15 +72,13 @@ const getDashboard = async (req, res, next) => {
       Order.find().sort({ createdAt: -1 }).limit(5).lean(),
     ]);
 
-    const ordersByStatus = Object.fromEntries(ORDER_STATUSES.map((status) => [status, 0]));
-    for (const order of orders) {
-      if (Object.hasOwn(ordersByStatus, order.orderStatus)) ordersByStatus[order.orderStatus] += 1;
-    }
-
-    const totalRevenue = orders.reduce(
-      (sum, order) => sum + (order.paymentStatus === 'paid' ? Number(order.total || 0) : 0),
-      0
-    );
+    const {
+      ordersByStatus,
+      totalOrders,
+      totalRevenue,
+      pendingRevenue,
+      actionableOrdersCount,
+    } = summarizeOrderMetrics(statusGroups);
     const lowStock = lowStockItems.map((product) => ({
       ...product,
       name: product.title,
@@ -43,7 +95,9 @@ const getDashboard = async (req, res, next) => {
     res.status(200).json({
       success: true,
       totalRevenue,
-      totalOrders: orders.length,
+      pendingRevenue,
+      actionableOrdersCount,
+      totalOrders,
       ordersByStatus,
       totalProducts,
       lowStockCount,
@@ -51,7 +105,7 @@ const getDashboard = async (req, res, next) => {
       recentOrders: recent,
       // Aliases retained for the current dashboard component.
       revenue: totalRevenue,
-      ordersCount: orders.length,
+      ordersCount: totalOrders,
       productsCount: totalProducts,
     });
   } catch (error) {
