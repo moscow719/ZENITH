@@ -331,7 +331,7 @@ export default function ProductDetailsView() {
                 <button
                   type="button"
                   onClick={() => setSizeGuideOpen(true)}
-                  className="text-[9px] uppercase tracking-[0.13em] text-[#6E6A63] underline underline-offset-4 transition hover:text-[#141413]"
+                  className="inline-flex min-h-11 items-center px-3 text-[9px] uppercase tracking-[0.13em] text-[#6E6A63] underline underline-offset-4 transition hover:text-[#141413]"
                 >
                   Size Guide
                 </button>
@@ -348,13 +348,14 @@ export default function ProductDetailsView() {
                       onClick={() => setSelectedSize(size)}
                       aria-pressed={selectedSize === size}
                       aria-label={unavailable ? `${size}, out of stock` : `Select size ${size}`}
-                      className={`min-h-11 border text-[10px] font-semibold transition ${
+                      className={`flex min-h-[54px] flex-col items-center justify-center border text-[10px] font-semibold transition ${
                         selectedSize === size
                           ? 'border-[#141413] bg-[#141413] text-[#F5F1EA]'
                           : 'border-[#141413]/20 hover:border-[#141413]'
                       } disabled:cursor-not-allowed disabled:opacity-30`}
                     >
-                      {size}
+                      <span className={unavailable ? 'line-through' : ''}>{size}</span>
+                      {unavailable && <span className="mt-0.5 text-[8px] font-medium uppercase tracking-wide text-[#6E6A63]">Sold out</span>}
                     </button>
                   );
                 })}
@@ -373,7 +374,7 @@ export default function ProductDetailsView() {
                 disabled={!selectedSizeInStock}
                 className="min-h-14 w-full flex-1 bg-[#141413] px-4 text-[10px] font-semibold uppercase tracking-[0.14em] text-[#F5F1EA] transition hover:bg-[#343431] disabled:cursor-not-allowed disabled:opacity-40 sm:px-5 sm:tracking-[0.18em]"
               >
-                Add to Bag · ${currentPrice.toFixed(2)}
+                Add to Bag
               </button>
               <button
                 type="button"

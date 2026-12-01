@@ -290,9 +290,9 @@ function createStudioTypographyTexture() {
   context.textBaseline = 'middle';
   context.font = '300 62px Georgia, serif';
   context.letterSpacing = '13px';
-  context.fillStyle = 'rgba(94, 87, 77, 0.15)';
+  context.fillStyle = 'rgba(94, 87, 77, 0.04)';
   context.fillText('atelier / wardrobe', 514, 83);
-  context.fillStyle = 'rgba(255, 252, 245, 0.26)';
+  context.fillStyle = 'rgba(255, 252, 245, 0.06)';
   context.fillText('atelier / wardrobe', 510, 78);
 
   const texture = new THREE.CanvasTexture(canvas);
@@ -871,6 +871,7 @@ export const Rack3DSection = ({ onReady }) => {
     RACK_PIECES.map((piece) => piece.defaultColorIndex)
   );
   const [selectedSize, setSelectedSize] = useState('M');
+  const [mobileDetailsExpanded, setMobileDetailsExpanded] = useState(false);
   const [autoSpin, setAutoSpin] = useState(false);
   const [zoomLevel, setZoomLevel] = useState(1);
   const [hoveredIndex, setHoveredIndex] = useState(-1);
@@ -981,7 +982,7 @@ export const Rack3DSection = ({ onReady }) => {
       new THREE.MeshBasicMaterial({
         map: typographyTexture,
         transparent: true,
-        opacity: 0.82,
+        opacity: 0.55,
         depthWrite: false,
         toneMapped: false,
       })
@@ -1337,6 +1338,7 @@ export const Rack3DSection = ({ onReady }) => {
     }
     pointerRef.current.dragging = false;
     setSelectedIndex(index);
+    setMobileDetailsExpanded(false);
     setSelectedColorIndices((current) =>
       current.map((colorIndex, pieceIndex) =>
         pieceIndex === index ? piece.defaultColorIndex : colorIndex
@@ -1350,6 +1352,7 @@ export const Rack3DSection = ({ onReady }) => {
 
   const closeInspector = () => {
     setSelectedIndex(-1);
+    setMobileDetailsExpanded(false);
     setAutoSpin(false);
     setZoomLevel(1);
     pointerRef.current.dragging = false;
@@ -1567,19 +1570,24 @@ export const Rack3DSection = ({ onReady }) => {
                 type="button"
                 onClick={() => setAutoSpin((current) => !current)}
                 aria-pressed={autoSpin}
-                className={`whitespace-nowrap rounded-full px-2 py-2 text-[9px] font-bold transition sm:px-3 sm:text-[10px] ${
+                title="Toggle automatic 360-degree rotation"
+                className={`flex min-h-11 items-center gap-1.5 whitespace-nowrap rounded-full px-2.5 py-2 text-[9px] font-bold transition sm:px-3 sm:text-[10px] ${
                   autoSpin
                     ? 'bg-[#141413] text-[#F5F1EA]'
                     : 'bg-[#EDE7DC] text-[#141413]'
                 }`}
               >
-                Auto 360°: {autoSpin ? 'On' : 'Off'}
+                <svg aria-hidden="true" className="h-4 w-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8">
+                  <path strokeLinecap="round" strokeLinejoin="round" d="M20 7v5h-5M4 17v-5h5m10-1a7 7 0 0 0-12.1-3L4 10m16 4-2.9 2A7 7 0 0 1 5 13" />
+                </svg>
+                Auto rotate
               </button>
               <button
                 type="button"
                 onClick={() => handleZoom(-0.15)}
                 aria-label="Zoom out"
-                className="h-8 w-8 shrink-0 rounded-full border border-[#141413]/10 bg-[#EDE7DC] text-sm font-bold hover:bg-white"
+                title="Zoom out"
+                className="h-11 w-11 shrink-0 rounded-full border border-[#141413]/10 bg-[#EDE7DC] text-base font-bold hover:bg-white"
               >
                 −
               </button>
@@ -1587,12 +1595,15 @@ export const Rack3DSection = ({ onReady }) => {
                 type="button"
                 onClick={() => handleZoom(0.15)}
                 aria-label="Zoom in"
-                className="h-8 w-8 shrink-0 rounded-full border border-[#141413]/10 bg-[#EDE7DC] text-sm font-bold hover:bg-white"
+                title="Zoom in"
+                className="h-11 w-11 shrink-0 rounded-full border border-[#141413]/10 bg-[#EDE7DC] text-base font-bold hover:bg-white"
               >
                 +
               </button>
               <button
                 type="button"
+                aria-label="Reset rotation and zoom"
+                title="Reset rotation and zoom"
                 onClick={() => {
                   const runtime = runtimeRef.current;
                   if (runtime) {
@@ -1604,8 +1615,11 @@ export const Rack3DSection = ({ onReady }) => {
                   setZoomLevel(1);
                   setAutoSpin(false);
                 }}
-                className="whitespace-nowrap rounded-full border border-[#141413]/10 bg-[#EDE7DC] px-2 py-2 text-[9px] font-bold hover:bg-white sm:px-3 sm:text-[10px]"
+                className="flex min-h-11 items-center gap-1.5 whitespace-nowrap rounded-full border border-[#141413]/10 bg-[#EDE7DC] px-2.5 py-2 text-[9px] font-bold hover:bg-white sm:px-3 sm:text-[10px]"
               >
+                <svg aria-hidden="true" className="h-3.5 w-3.5" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8">
+                  <path strokeLinecap="round" strokeLinejoin="round" d="M4 4v5h5M5.6 15a7 7 0 1 0 .7-7.2L4 9m8-1v4l2.5 1.5" />
+                </svg>
                 Reset
               </button>
             </div>
@@ -1613,8 +1627,9 @@ export const Rack3DSection = ({ onReady }) => {
             <button
               type="button"
               onClick={closeInspector}
-              aria-label="Close 3D inspection"
-              className="pointer-events-auto flex h-9 w-9 shrink-0 items-center justify-center rounded-full bg-[#141413] text-lg text-[#F5F1EA] shadow-lg transition hover:scale-105 hover:bg-neutral-800 sm:h-10 sm:w-10"
+              aria-label="Close 3D view"
+              title="Close 3D view"
+              className="pointer-events-auto flex min-h-11 shrink-0 items-center justify-center gap-1 rounded-full bg-[#141413] px-3 text-sm font-semibold text-[#F5F1EA] shadow-lg transition hover:scale-105 hover:bg-neutral-800"
             >
               ×
             </button>
@@ -1628,7 +1643,7 @@ export const Rack3DSection = ({ onReady }) => {
                   selectPiece((selectedIndex - 1 + RACK_PIECES.length) % RACK_PIECES.length)
                 }
                 aria-label="Previous garment"
-                className="pointer-events-auto flex h-10 w-10 items-center justify-center rounded-full border border-[#141413]/10 bg-[#F5F1EA]/90 text-xl text-[#141413] shadow-md backdrop-blur hover:bg-white"
+                className="pointer-events-auto flex h-11 w-11 items-center justify-center rounded-full border border-[#141413]/10 bg-[#F5F1EA]/90 text-2xl text-[#141413] shadow-md backdrop-blur hover:bg-white"
               >
                 ‹
               </button>
@@ -1636,7 +1651,7 @@ export const Rack3DSection = ({ onReady }) => {
                 type="button"
                 onClick={() => selectPiece((selectedIndex + 1) % RACK_PIECES.length)}
                 aria-label="Next garment"
-                className="pointer-events-auto flex h-10 w-10 items-center justify-center rounded-full border border-[#141413]/10 bg-[#F5F1EA]/90 text-xl text-[#141413] shadow-md backdrop-blur hover:bg-white"
+                className="pointer-events-auto flex h-11 w-11 items-center justify-center rounded-full border border-[#141413]/10 bg-[#F5F1EA]/90 text-2xl text-[#141413] shadow-md backdrop-blur hover:bg-white"
               >
                 ›
               </button>
@@ -1649,29 +1664,40 @@ export const Rack3DSection = ({ onReady }) => {
             aria-label="Garment details"
             className="absolute inset-x-0 bottom-3 z-30 px-3 sm:bottom-5 sm:px-6"
           >
-            <div className="mx-auto max-h-[calc(100svh-10rem)] min-w-0 max-w-xl overflow-y-auto rounded-3xl border border-[#141413]/10 bg-[#F5F1EA]/95 p-3 shadow-2xl shadow-black/15 backdrop-blur-xl sm:max-h-[calc(100svh-11rem)] sm:p-6">
-              <div className="flex items-start justify-between gap-4 border-b border-[#141413]/10 pb-3.5">
-                <div className="min-w-0">
-                  <span className="block text-[10px] font-semibold uppercase tracking-[0.22em] text-[#77736C]">
-                    {activePiece.code}
+            <div className={`mx-auto min-w-0 max-w-xl overflow-y-auto rounded-3xl border border-[#141413]/10 bg-[#F5F1EA]/95 p-3 shadow-2xl shadow-black/15 backdrop-blur-xl transition-[max-height] duration-300 ease-out sm:max-h-[calc(100svh-11rem)] sm:p-6 ${mobileDetailsExpanded ? 'max-h-[calc(100svh-7rem)]' : 'max-h-[128px]'}`}>
+              <div className="border-b border-[#141413]/10 pb-2.5 sm:pb-3.5">
+                <div className="flex items-start justify-between gap-3">
+                  <div className="min-w-0">
+                    <span className="block text-[10px] font-semibold uppercase tracking-[0.22em] text-[#77736C]">
+                      {activePiece.code}
+                    </span>
+                    <h2 className="atelier-serif mt-0.5 line-clamp-1 text-lg font-bold leading-tight text-[#141413] sm:text-2xl">
+                      {activeProduct?.title || 'Atelier Garment'}
+                    </h2>
+                    <button
+                      type="button"
+                      onClick={() => openProductDetails(activeProduct, { colors: activePiece.colors })}
+                      className={`mt-1 min-h-11 items-center text-[9px] font-semibold uppercase tracking-[0.15em] text-[#77736C] underline underline-offset-2 transition hover:text-[#141413] sm:inline-flex ${mobileDetailsExpanded ? 'inline-flex' : 'hidden'}`}
+                    >
+                      View full details
+                    </button>
+                  </div>
+                  <span className="shrink-0 pt-1 text-lg font-extrabold tabular-nums text-[#141413] sm:text-xl">
+                    ${Number(activeProduct?.price || 0).toFixed(2)}
                   </span>
-                  <h2 className="atelier-serif mt-0.5 text-xl font-bold leading-tight text-[#141413] sm:text-2xl">
-                    {activeProduct?.title || 'Atelier Garment'}
-                  </h2>
-                  <button
-                    type="button"
-                    onClick={() => openProductDetails(activeProduct, { colors: activePiece.colors })}
-                    className="mt-1 text-[9px] font-semibold uppercase tracking-[0.15em] text-[#77736C] underline underline-offset-2 transition hover:text-[#141413]"
-                  >
-                    View full details
-                  </button>
                 </div>
-                <span className="shrink-0 pt-1 text-lg font-extrabold tabular-nums text-[#141413] sm:text-xl">
-                  ${Number(activeProduct?.price || 0).toFixed(2)}
-                </span>
+                <button
+                  type="button"
+                  onClick={() => setMobileDetailsExpanded((expanded) => !expanded)}
+                  aria-expanded={mobileDetailsExpanded}
+                  className="mt-1 flex min-h-11 w-full items-center justify-between text-left text-[10px] font-semibold uppercase tracking-[0.15em] text-[#4E4B45] sm:hidden"
+                >
+                  <span>{mobileDetailsExpanded ? 'Hide details' : 'View details / Select size'}</span>
+                  <span aria-hidden="true" className={`text-base transition-transform duration-300 ${mobileDetailsExpanded ? 'rotate-180' : ''}`}>⌄</span>
+                </button>
               </div>
 
-              <div className="mt-3.5 grid min-w-0 grid-cols-1 items-start gap-3.5 sm:grid-cols-2 sm:gap-5">
+              <div className={`${mobileDetailsExpanded ? 'mt-3.5 grid' : 'hidden'} min-w-0 grid-cols-1 items-start gap-3.5 sm:mt-3.5 sm:grid sm:grid-cols-2 sm:gap-5`}>
                 <div>
                   <div className="mb-1.5 flex items-center justify-between gap-2">
                     <div className="flex items-center gap-2">
@@ -1681,7 +1707,7 @@ export const Rack3DSection = ({ onReady }) => {
                       <button
                         type="button"
                         onClick={() => setSizeGuideOpen(true)}
-                        className="text-[10px] font-semibold text-[#77736C] underline underline-offset-2 hover:text-[#141413]"
+                        className="inline-flex min-h-11 items-center px-2 text-[10px] font-semibold text-[#77736C] underline underline-offset-2 hover:text-[#141413]"
                       >
                         Size Guide
                       </button>
@@ -1702,13 +1728,14 @@ export const Rack3DSection = ({ onReady }) => {
                           aria-pressed={selectedSize === size}
                           aria-label={available ? size : `${size} out of stock`}
                           onClick={() => setSelectedSize(size)}
-                          className={`min-h-9 rounded-xl border text-[11px] font-bold transition ${
+                          className={`min-h-11 rounded-xl border text-[11px] font-bold transition ${
                             selectedSize === size
                               ? 'border-[#141413] bg-[#141413] text-[#F5F1EA]'
                               : 'border-[#141413]/10 bg-[#EDE7DC] text-[#141413] hover:border-[#141413]/40'
-                          } disabled:cursor-not-allowed disabled:opacity-35`}
+                          } disabled:cursor-not-allowed disabled:border-[#141413]/25 disabled:bg-[#E3DDD2] disabled:text-[#4E4B45]`}
                         >
-                          {size}
+                          <span className={`block ${!available ? 'line-through' : ''}`}>{size}</span>
+                          {!available && <span className="mt-0.5 block text-[8px] font-medium uppercase tracking-wide text-[#6E6A63]">Sold out</span>}
                         </button>
                       );
                     })}
@@ -1716,11 +1743,11 @@ export const Rack3DSection = ({ onReady }) => {
                 </div>
 
                 <div>
-                  <div className="mb-1.5 flex items-center justify-between gap-2">
+                  <div className="mb-1.5 flex flex-col items-start gap-1.5">
                     <span className="text-[10px] font-bold uppercase tracking-[0.16em] text-[#77736C]">
                       Color
                     </span>
-                    <span className="max-w-[130px] truncate text-[10px] font-semibold">
+                    <span className="max-w-full truncate text-[10px] font-semibold">
                       {activeColor?.name}
                     </span>
                   </div>
@@ -1733,7 +1760,7 @@ export const Rack3DSection = ({ onReady }) => {
                         aria-label={color.name}
                         aria-pressed={activeColorIndex === colorIndex}
                         onClick={() => handleColorSelect(colorIndex)}
-                        className={`h-8 w-8 rounded-full transition ${
+                        className={`h-11 w-11 rounded-full p-1 transition ${
                           activeColorIndex === colorIndex
                             ? 'scale-110 ring-2 ring-[#F5F1EA] ring-offset-2 ring-offset-[#141413]'
                             : 'border border-[#141413]/20 hover:scale-105'
@@ -1765,8 +1792,7 @@ export const Rack3DSection = ({ onReady }) => {
                     d="M15.75 10.5V6a3.75 3.75 0 10-7.5 0v4.5m11.356-1.993l1.263 12c.07.665-.45 1.243-1.119 1.243H4.25a1.125 1.125 0 01-1.12-1.243l1.264-12A1.125 1.125 0 015.513 7.5h12.974c.576 0 1.059.435 1.119 1.007z"
                   />
                 </svg>
-                Add to Cart <span aria-hidden="true" className="opacity-50">•</span> $
-                {Number(activeProduct?.price || 0).toFixed(2)}
+                Add to Bag
               </button>
             </div>
           </div>

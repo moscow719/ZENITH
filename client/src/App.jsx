@@ -187,7 +187,7 @@ const StorefrontContent = () => {
                 dismissBagToast();
                 openOrderTracking();
               }}
-              className="flex shrink-0 items-center gap-1 rounded-full border border-[#141413]/15 bg-[#F5F1EA]/90 px-2 py-2 text-[10px] font-semibold tracking-wide text-[#141413] shadow-sm backdrop-blur-md transition hover:bg-[#141413] hover:text-[#F5F1EA] sm:gap-2 sm:px-3.5 sm:text-xs"
+              className="flex min-h-11 min-w-11 shrink-0 items-center justify-center gap-1 rounded-full border border-[#141413]/15 bg-[#F5F1EA]/90 px-2 py-2 text-[10px] font-semibold tracking-wide text-[#141413] shadow-sm backdrop-blur-md transition hover:bg-[#141413] hover:text-[#F5F1EA] sm:gap-2 sm:px-3.5 sm:text-xs"
             >
               <svg aria-hidden="true" className="h-4 w-4" fill="none" stroke="currentColor" strokeWidth="1.7" viewBox="0 0 24 24">
                 <path strokeLinecap="round" strokeLinejoin="round" d="M3 7h11v10H3zM14 10h4l3 3v4h-7zM7 19a2 2 0 1 0 0-4 2 2 0 0 0 0 4ZM18 19a2 2 0 1 0 0-4 2 2 0 0 0 0 4Z" />
@@ -198,7 +198,7 @@ const StorefrontContent = () => {
               type="button"
               aria-label={`Open bag, ${totalBagItems} items`}
               onClick={() => openBag('bag')}
-              className="flex shrink-0 items-center gap-1.5 rounded-full border border-[#141413]/15 bg-[#F5F1EA]/90 px-2 py-2 text-[10px] font-semibold tracking-wide text-[#141413] shadow-sm backdrop-blur-md transition hover:bg-[#141413] hover:text-[#F5F1EA] sm:gap-2.5 sm:px-4 sm:text-xs"
+              className="flex min-h-11 shrink-0 items-center gap-1.5 rounded-full border border-[#141413]/15 bg-[#F5F1EA]/90 px-2.5 py-2 text-[10px] font-semibold tracking-wide text-[#141413] shadow-sm backdrop-blur-md transition hover:bg-[#141413] hover:text-[#F5F1EA] sm:gap-2.5 sm:px-4 sm:text-xs"
             >
               <svg
                 aria-hidden="true"
@@ -310,14 +310,14 @@ const StorefrontContent = () => {
                 <button
                   type="button"
                   onClick={() => openBag('bag')}
-                  className="flex-1 border border-[#141413]/25 px-3 py-2 text-[9px] font-semibold uppercase tracking-[0.16em] transition hover:bg-[#EDE7DC]"
+                  className="min-h-11 flex-1 border border-[#141413]/25 px-3 py-2 text-[9px] font-semibold uppercase tracking-[0.16em] transition hover:bg-[#EDE7DC]"
                 >
                   View Bag
                 </button>
                 <button
                   type="button"
                   onClick={() => openBag('checkout')}
-                  className="flex-1 bg-[#141413] px-3 py-2 text-[9px] font-semibold uppercase tracking-[0.16em] text-[#F5F1EA] transition hover:bg-[#343431]"
+                  className="min-h-11 flex-1 bg-[#141413] px-3 py-2 text-[9px] font-semibold uppercase tracking-[0.16em] text-[#F5F1EA] transition hover:bg-[#343431]"
                 >
                   Checkout
                 </button>
