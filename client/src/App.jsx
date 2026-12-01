@@ -1,7 +1,14 @@
-import React, { lazy, Suspense, useCallback, useEffect, useState } from 'react';
+import React, { lazy, Suspense, useCallback, useEffect, useMemo, useState } from 'react';
 import { StoreProvider, useStore } from './context/StoreContext';
 import { useLanguage } from './context/LanguageContext';
 import LanguageSwitcher from './components/LanguageSwitcher';
+import { useDocumentMeta } from './hooks/useDocumentMeta';
+import {
+  DEFAULT_OG_IMAGE,
+  formatPageTitle,
+  getSiteMeta,
+  truncateDescription,
+} from './seo/siteMeta';
 
 const Rack3DSection = lazy(() =>
   import('./features/rack3d/Rack3DSection').then((module) => ({ default: module.Rack3DSection }))
@@ -88,8 +95,47 @@ function isAdminPath() {
   );
 }
 
+const useStorefrontMeta = ({ language, productDetails, orderTrackingSession, productText, formatPrice }) => {
+  const meta = useMemo(() => {
+    const site = getSiteMeta(language);
+    const base = { siteName: site.siteName, locale: site.locale };
+
+    if (productDetails) {
+      const productTitle = productText(productDetails, 'title') || site.siteName;
+      const category = productText(productDetails, 'categoryName');
+      const summary = productText(productDetails, 'description') ||
+        [productTitle, category, formatPrice(productDetails.price)].filter(Boolean).join(' — ');
+      return {
+        ...base,
+        title: formatPageTitle(productTitle, site.siteName),
+        description: truncateDescription(summary),
+        image: productDetails.images?.front || DEFAULT_OG_IMAGE,
+        type: 'product',
+      };
+    }
+
+    if (orderTrackingSession) {
+      return {
+        ...base,
+        title: formatPageTitle(site.trackingTitle, site.siteName),
+        description: site.trackingDescription,
+        image: DEFAULT_OG_IMAGE,
+      };
+    }
+
+    return {
+      ...base,
+      title: site.homeTitle,
+      description: site.homeDescription,
+      image: DEFAULT_OG_IMAGE,
+    };
+  }, [language, productDetails, orderTrackingSession, productText, formatPrice]);
+
+  useDocumentMeta(meta);
+};
+
 const StorefrontContent = () => {
-  const { language, t, productText, colorName } = useLanguage();
+  const { language, t, productText, colorName, formatPrice } = useLanguage();
   const {
     cart,
     toast,
@@ -115,6 +161,7 @@ const StorefrontContent = () => {
   }, [dismissIntro]);
   const finishIntro = useCallback(() => setIntroPhase('done'), []);
   const markRackReady = useCallback(() => setRackReady(true), []);
+  useStorefrontMeta({ language, productDetails, orderTrackingSession, productText, formatPrice });
 
   useEffect(() => {
     const prefersReducedMotion = window.matchMedia?.('(prefers-reduced-motion: reduce)').matches;

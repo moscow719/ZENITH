@@ -1,6 +1,11 @@
 const Product = require('../models/Product');
 const InventoryLog = require('../models/InventoryLog');
 const crypto = require('crypto');
+const { getPagination, buildPaginationMeta } = require('../utils/pagination');
+
+const PRODUCT_PAGE_DEFAULT_LIMIT = 24;
+const PRODUCT_PAGE_MAX_LIMIT = 100;
+const PRODUCT_LEGACY_LIMIT = 1000;
 
 const slugify = (value) => String(value || '').trim().toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '');
 const escapeRegex = (value) => String(value).replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
@@ -28,10 +33,11 @@ const getProducts = async (req, res, next) => {
     const featured = req.query.featured;
     const sort = req.query.sort;
     const search = typeof req.query.search === 'string' ? req.query.search.trim().slice(0, 100) : '';
-    const parsedLimit = Number.parseInt(req.query.limit, 10);
-    const limit = Number.isInteger(parsedLimit)
-      ? Math.min(Math.max(parsedLimit, 1), 1000)
-      : 1000;
+    const { page, limit, skip } = getPagination(req.query, {
+      defaultLimit: PRODUCT_PAGE_DEFAULT_LIMIT,
+      maxLimit: PRODUCT_PAGE_MAX_LIMIT,
+      legacyLimit: PRODUCT_LEGACY_LIMIT,
+    });
 
     if (category && category !== 'all') {
       filter.categoryName = new RegExp(`^${escapeRegex(category)}$`, 'i');
@@ -54,13 +60,16 @@ const getProducts = async (req, res, next) => {
     else if (sort === 'price_desc') sortOption = { price: -1 };
     else if (sort === 'featured') sortOption = { isFeatured: -1, createdAt: -1 };
 
-    let query = Product.find(filter).sort(sortOption).limit(limit);
+    let query = Product.find(filter).sort(sortOption).skip(skip).limit(limit);
     if (!includeInactive) {
       query = query.select(
         'title slug sku price categoryName images.front images.back sizes totalStock isFeatured createdAt updatedAt'
       );
     }
-    const foundProducts = await query.lean();
+    const [foundProducts, total] = await Promise.all([
+      query.lean(),
+      Product.countDocuments(filter),
+    ]);
     const products = includeInactive
       ? foundProducts.map((product) => ({
           ...product,
@@ -72,6 +81,7 @@ const getProducts = async (req, res, next) => {
     res.status(200).json({
       success: true,
       count: products.length,
+      ...buildPaginationMeta({ total, page, limit }),
       products,
     });
   } catch (error) {

@@ -2,6 +2,8 @@ import React, { lazy, Suspense, useEffect, useState } from "react";
 import { ADMIN_SESSION_INVALID_EVENT, adminApi } from "./services/adminApi";
 import AdminLayout from "./layouts/AdminLayout";
 import AdminLogin from "./pages/Login";
+import { useDocumentMeta } from "../../hooks/useDocumentMeta";
+import { ADMIN_META, formatPageTitle } from "../../seo/siteMeta";
 
 const DashboardPage = lazy(() => import("./pages/Dashboard"));
 const ProductsList = lazy(() => import("./pages/Products/ProductsList"));
@@ -23,6 +25,27 @@ const AdminPageFallback = () => (
 
 const TOKEN_KEY = "aw_admin_token";
 const ADMIN_ROLES = ["admin", "staff"];
+const ADMIN_PAGE_TITLES = {
+  dashboard: "Dashboard",
+  products: "Products",
+  categories: "Categories",
+  inventory: "Inventory",
+  orders: "Orders",
+  customers: "Customers",
+  shipping: "Shipping",
+  coupons: "Coupons",
+  settings: "Settings",
+};
+const PRODUCT_VIEW_TITLES = { add: "Add Product", edit: "Edit Product" };
+
+function getAdminPageTitle(authState, activeTab, productView) {
+  if (authState === "checking") return "Verifying session";
+  if (authState !== "authenticated") return "Sign in";
+  if (activeTab === "products" && PRODUCT_VIEW_TITLES[productView]) {
+    return PRODUCT_VIEW_TITLES[productView];
+  }
+  return ADMIN_PAGE_TITLES[activeTab] || ADMIN_PAGE_TITLES.dashboard;
+}
 
 function hasStoredToken() {
   try {
@@ -83,6 +106,14 @@ export default function AdminApp() {
     setProductView("list");
     setEditingProduct(null);
   }, [activeTab]);
+
+  useDocumentMeta({
+    title: formatPageTitle(getAdminPageTitle(authState, activeTab, productView), ADMIN_META.siteName),
+    description: ADMIN_META.description,
+    siteName: ADMIN_META.siteName,
+    locale: "en_US",
+    robots: ADMIN_META.robots,
+  });
 
   const handleLoginSuccess = (user) => {
     if (!ADMIN_ROLES.includes(user?.role)) {

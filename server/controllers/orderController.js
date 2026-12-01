@@ -5,6 +5,10 @@ const Coupon = require('../models/Coupon');
 const ShippingZone = require('../models/ShippingZone');
 const StoreSettings = require('../models/StoreSettings');
 const InventoryLog = require('../models/InventoryLog');
+const { getPagination, buildPaginationMeta } = require('../utils/pagination');
+
+const ORDER_PAGE_DEFAULT_LIMIT = 20;
+const ORDER_PAGE_MAX_LIMIT = 100;
 
 const DEFAULT_SHIPPING_FEE = 15;
 const DEFAULT_FREE_SHIPPING_THRESHOLD = 250;
@@ -519,9 +523,21 @@ const trackOrder = async (req, res, next) => {
 
 const getAllOrders = async (req, res, next) => {
   try {
-    const records = await Order.find().sort({ createdAt: -1 });
+    const { isPaginated, page, limit, skip } = getPagination(req.query, {
+      defaultLimit: ORDER_PAGE_DEFAULT_LIMIT,
+      maxLimit: ORDER_PAGE_MAX_LIMIT,
+    });
+
+    let query = Order.find().sort({ createdAt: -1 });
+    if (isPaginated) query = query.skip(skip).limit(limit);
+
+    const [records, paginatedTotal] = await Promise.all([
+      query.lean(),
+      isPaginated ? Order.countDocuments() : Promise.resolve(null),
+    ]);
+    const total = paginatedTotal ?? records.length;
     const orders = records.map((order) => ({
-      ...order.toObject(),
+      ...order,
       status: order.orderStatus,
       customerName: order.customer?.fullName || '',
       customerPhone: order.customer?.phone || '',
@@ -531,6 +547,11 @@ const getAllOrders = async (req, res, next) => {
     res.status(200).json({
       success: true,
       count: orders.length,
+      ...buildPaginationMeta({
+        total,
+        page,
+        limit: isPaginated ? limit : total || ORDER_PAGE_DEFAULT_LIMIT,
+      }),
       orders,
     });
   } catch (error) {

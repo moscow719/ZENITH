@@ -1,4 +1,5 @@
-const BASE_URL = import.meta.env.VITE_API_URL || "http://localhost:5000/api";
+import { API_BASE_URL as BASE_URL } from "../../../services/apiBaseUrl";
+
 export const ADMIN_SESSION_INVALID_EVENT = "atelier:admin-session-invalid";
 
 const clearSession = () => {
@@ -43,6 +44,14 @@ const request = async (endpoint, options = {}) => {
   return data;
 };
 
+const withQuery = (endpoint, params = {}) => {
+  const query = new URLSearchParams(
+    Object.entries(params).filter(([, value]) => value !== undefined && value !== null && value !== "")
+  ).toString();
+  if (!query) return endpoint;
+  return `${endpoint}${endpoint.includes("?") ? "&" : "?"}${query}`;
+};
+
 export const adminApi = {
   clearSession,
   login: (credentials) =>
@@ -54,7 +63,8 @@ export const adminApi = {
 
   getDashboardStats: () => request("/admin/dashboard"),
 
-  getProducts: () => request("/products?includeInactive=true"),
+  // Optional { page, limit } enables server-side pagination; omit for the full list.
+  getProducts: (params) => request(withQuery("/products?includeInactive=true", params)),
   adjustProductStock: (id, payload) =>
     request(`/products/${id}/stock`, {
       method: "PATCH",
@@ -73,7 +83,7 @@ export const adminApi = {
     request(`/categories/${id}`, { method: "PUT", body: JSON.stringify(payload) }),
   deleteCategory: (id) => request(`/categories/${id}`, { method: "DELETE" }),
 
-  getOrders: () => request("/orders"),
+  getOrders: (params) => request(withQuery("/orders", params)),
   getOrderById: (id) => request(`/orders/${id}`),
   updateOrderStatus: (id, status) =>
     request(`/orders/${id}/status`, {

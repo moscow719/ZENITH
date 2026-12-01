@@ -842,6 +842,7 @@ function buildSweatshirtMesh(colorHex, fabricBump, ribBump, hangerMaterial, inde
 export const Rack3DSection = ({ onReady }) => {
   const { t, formatPrice, productText, colorName } = useLanguage();
   const { products, addToCart, showToast, openProductDetails } = useStore();
+  const sectionRef = useRef(null);
   const canvasRef = useRef(null);
   const runtimeRef = useRef(null);
   const pointerRef = useRef({
@@ -1160,13 +1161,17 @@ export const Rack3DSection = ({ onReady }) => {
     canvas.addEventListener('wheel', handleCanvasWheel, { passive: false });
 
     const clock = new THREE.Clock();
-    let frameId;
-    let initFrameId;
+    let frameId = 0;
+    let initFrameId = 0;
     let nextRackItemIndex = 0;
-    let isIntersecting = true;
-    const section = canvas.closest('#rack-3d');
+    const hasIntersectionObserver = typeof IntersectionObserver !== 'undefined';
+    let isIntersecting = !hasIntersectionObserver;
+    let disposed = false;
+    const section = sectionRef.current || container;
+    const isPageHidden = () => document.visibilityState === 'hidden';
+    const shouldRender = () => !disposed && isIntersecting && !isPageHidden();
     const scheduleRender = () => {
-      if (isIntersecting && !document.hidden && !frameId) {
+      if (shouldRender() && !frameId) {
         frameId = requestAnimationFrame(animate);
       }
     };
@@ -1178,7 +1183,7 @@ export const Rack3DSection = ({ onReady }) => {
     };
     const animate = () => {
       frameId = 0;
-      if (!isIntersecting || document.hidden) return;
+      if (!shouldRender()) return;
       const controls = controlsRef.current;
       const isInspecting = controls.selectedIndex >= 0;
       const elapsed = clock.getElapsedTime();
@@ -1245,16 +1250,18 @@ export const Rack3DSection = ({ onReady }) => {
       scheduleRender();
     };
 
-    const observer = typeof IntersectionObserver === 'undefined'
+    const observer = !hasIntersectionObserver
       ? null
-      : new IntersectionObserver(([entry]) => {
+      : new IntersectionObserver((entries) => {
+        const entry = entries[entries.length - 1];
+        if (!entry) return;
         isIntersecting = entry.isIntersecting;
         if (isIntersecting) scheduleRender();
         else stopRender();
       });
     if (observer && section) observer.observe(section);
     const handleVisibilityChange = () => {
-      if (document.hidden) stopRender();
+      if (isPageHidden()) stopRender();
       else scheduleRender();
     };
     document.addEventListener('visibilitychange', handleVisibilityChange);
@@ -1266,14 +1273,15 @@ export const Rack3DSection = ({ onReady }) => {
       if (nextRackItemIndex < RACK_PIECES.length) {
         initFrameId = requestAnimationFrame(initializeRackPiece);
       } else {
-        runtime.renderer.render(runtime.scene, runtime.camera);
+        if (shouldRender()) runtime.renderer.render(runtime.scene, runtime.camera);
         onReady?.();
       }
     };
     initFrameId = requestAnimationFrame(initializeRackPiece);
 
     return () => {
-      cancelAnimationFrame(frameId);
+      disposed = true;
+      stopRender();
       cancelAnimationFrame(initFrameId);
       observer?.disconnect();
       document.removeEventListener('visibilitychange', handleVisibilityChange);
@@ -1521,6 +1529,7 @@ export const Rack3DSection = ({ onReady }) => {
 
   return (
     <section
+      ref={sectionRef}
       aria-label={t('Interactive 3D clothing rack')}
       className="relative h-screen min-h-[640px] overflow-hidden bg-[#F5F1EA]"
       style={{ height: '100svh' }}
