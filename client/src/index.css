@@ -1,0 +1,193 @@
+@import "tailwindcss";
+
+@layer base {
+  html {
+    scroll-behavior: smooth;
+    background-color: #F5F1EA;
+    color: #141413;
+  }
+
+  body {
+    background-color: #F5F1EA;
+    color: #141413;
+    font-family: 'Plus Jakarta Sans', sans-serif;
+    margin: 0;
+    overflow-x: hidden;
+  }
+
+  h1,
+  h2,
+  h3 {
+    font-family: 'Cormorant Garamond', Georgia, serif;
+  }
+}
+
+#root {
+  min-height: 100vh;
+  overflow-x: clip;
+}
+
+.atelier-brand,
+.atelier-serif {
+  font-family: 'Cormorant Garamond', Georgia, serif;
+}
+
+.rack-canvas {
+  display: block;
+  cursor: grab;
+  touch-action: none;
+}
+
+.rack-canvas:active {
+  cursor: grabbing;
+}
+
+.atelier-intro {
+  background:
+    radial-gradient(ellipse at 50% 42%, rgba(255, 255, 255, 0.68), transparent 54%),
+    linear-gradient(145deg, #f7f3ec 0%, #eee8de 100%);
+  color: #141413;
+  opacity: 1;
+  transform: scale(1);
+  transition:
+    opacity 760ms cubic-bezier(0.22, 1, 0.36, 1),
+    transform 760ms cubic-bezier(0.22, 1, 0.36, 1),
+    filter 760ms cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+.atelier-intro::before,
+.atelier-intro::after {
+  position: absolute;
+  left: 50%;
+  width: min(72vw, 54rem);
+  height: 1px;
+  background: linear-gradient(90deg, transparent, rgba(20, 20, 19, 0.13), transparent);
+  content: '';
+  transform: translateX(-50%);
+}
+
+.atelier-intro::before {
+  top: 12%;
+}
+
+.atelier-intro::after {
+  bottom: 12%;
+}
+
+.atelier-intro--exiting {
+  filter: blur(8px);
+  opacity: 0;
+  transform: scale(1.025);
+}
+
+.atelier-intro__frame {
+  animation: atelier-intro-frame-in 1.8s cubic-bezier(0.2, 0.72, 0.24, 1) both;
+  background: rgba(245, 241, 234, 0.18);
+}
+
+.atelier-intro__title {
+  font-family: 'Cormorant Garamond', Georgia, serif;
+  font-size: clamp(3.5rem, 12vw, 9rem);
+  font-weight: 400;
+  letter-spacing: 0.105em;
+  line-height: 0.78;
+}
+
+.atelier-intro__title span {
+  animation: atelier-intro-word-in 2.4s cubic-bezier(0.2, 0.72, 0.24, 1) both;
+}
+
+.atelier-intro__title span + span {
+  margin-top: 0.14em;
+  animation-delay: 180ms;
+  font-size: 0.78em;
+  letter-spacing: 0.19em;
+}
+
+.atelier-intro__eyebrow,
+.atelier-intro__subtitle,
+.atelier-intro__enter,
+.atelier-intro__edition {
+  animation: atelier-intro-detail-in 1.45s cubic-bezier(0.2, 0.72, 0.24, 1) both;
+}
+
+.atelier-intro__subtitle {
+  animation-delay: 420ms;
+}
+
+.atelier-intro__enter {
+  animation-delay: 700ms;
+}
+
+.atelier-intro__edition {
+  animation-delay: 850ms;
+}
+
+@keyframes atelier-intro-frame-in {
+  from {
+    opacity: 0;
+    transform: translateY(18px) scale(0.99);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0) scale(1);
+  }
+}
+
+@keyframes atelier-intro-word-in {
+  from {
+    filter: blur(10px);
+    opacity: 0;
+    transform: translateY(24px) scale(0.985);
+  }
+  to {
+    filter: blur(0);
+    opacity: 1;
+    transform: translateY(0) scale(1);
+  }
+}
+
+@keyframes atelier-intro-detail-in {
+  from {
+    opacity: 0;
+    transform: translateY(8px);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .atelier-intro,
+  .atelier-intro__frame,
+  .atelier-intro__title span,
+  .atelier-intro__eyebrow,
+  .atelier-intro__subtitle,
+  .atelier-intro__enter,
+  .atelier-intro__edition {
+    animation-duration: 1ms;
+    animation-delay: 0ms;
+    transition-duration: 1ms;
+  }
+}
+
+@media (max-width: 380px) {
+  .atelier-brand {
+    font-size: 0.68rem;
+    letter-spacing: 0.08em;
+  }
+
+  .rack-navigation {
+    font-size: 8px;
+  }
+
+  .rack-navigation a {
+    padding-left: 0.35rem;
+    padding-right: 0.35rem;
+  }
+
+  .bag-label {
+    display: none;
+  }
+}

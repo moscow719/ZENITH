@@ -1,0 +1,266 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Store Flow Map | مخطط تدفق المتجر</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Cairo:wght@400;500;600;700&family=Inter:wght@400;500;600&display=swap" rel="stylesheet">
+<style>
+  :root {
+    --page: #f4f6f9;
+    --card: #ffffff;
+    --ink: #101828;
+    --ink2: #475467;
+    --ink3: #98a2b3;
+    --line: #e4e7ec;
+    --cust: #2f6fb0;
+    --cust-soft: #eaf2fb;
+    --core: #0f7a63;
+    --core-soft: #e7f5f0;
+    --adm: #5b4bc4;
+    --adm-soft: #f0eefc;
+    --gold: #f0a93b;
+  }
+  * { box-sizing: border-box; }
+  html, body { margin: 0; }
+  body {
+    background: var(--page);
+    color: var(--ink);
+    font-family: "Cairo", "Inter", "Segoe UI", Tahoma, Arial, sans-serif;
+    line-height: 1.7;
+    padding: 32px 16px;
+  }
+  .wrap { max-width: 760px; margin: 0 auto; }
+
+  .head { display: flex; align-items: flex-end; justify-content: space-between; gap: 16px; flex-wrap: wrap; margin-bottom: 18px; }
+  .eyebrow { font-family: "Inter", sans-serif; font-size: 12px; letter-spacing: .12em; text-transform: uppercase; color: var(--ink3); font-weight: 600; margin: 0; }
+  h1 { font-size: 24px; font-weight: 700; margin: 2px 0 0; }
+  .meta { font-size: 13px; color: var(--ink2); margin: 0; }
+
+  .card {
+    background: var(--card);
+    border: 1px solid var(--line);
+    border-radius: 16px;
+    box-shadow: 0 1px 2px rgba(16,24,40,.04), 0 8px 24px rgba(16,24,40,.06);
+    padding: 20px;
+  }
+
+  .legend { display: flex; gap: 18px; flex-wrap: wrap; font-size: 13px; color: var(--ink2); margin-bottom: 8px; }
+  .legend span { display: inline-flex; align-items: center; gap: 7px; }
+  .dot { width: 9px; height: 9px; border-radius: 50%; display: inline-block; }
+
+  @keyframes flow { to { stroke-dashoffset: -20; } }
+  @keyframes pulse { 0%,100% { opacity: 0; } 50% { opacity: .55; } }
+  .flow { stroke-dasharray: 4 6; }
+  .halo { fill: none; stroke: var(--gold); stroke-width: 1.5; opacity: 0; }
+  @media (prefers-reduced-motion: no-preference) {
+    .flow { animation: flow 1.2s linear infinite; }
+    .halo { animation: pulse 2.8s ease-in-out infinite; }
+  }
+
+  svg text { font-family: "Cairo", "Inter", sans-serif; }
+  .title { font-size: 14px; font-weight: 600; fill: var(--ink); }
+  .sub { font-size: 12px; fill: var(--ink2); }
+  .zone { font-size: 12px; font-weight: 600; fill: var(--ink3); letter-spacing: .04em; }
+
+  .node { cursor: pointer; outline: none; }
+  .node rect.box { fill: #fff; stroke-width: 1.2; transition: fill .2s, stroke-width .2s; }
+  .node:hover rect.box, .node:focus-visible rect.box { stroke-width: 2; }
+  .node.active rect.box { fill: var(--ink); }
+  .node.active .title { fill: #fff; }
+  .node.active .sub { fill: #d0d5dd; }
+  .node.active .accent { opacity: 0; }
+  .node:focus-visible rect.box { outline: none; }
+  .c-cust rect.box { stroke: var(--cust); }
+  .c-core rect.box { stroke: var(--core); }
+  .c-adm rect.box { stroke: var(--adm); }
+  .c-cust .accent { fill: var(--cust); }
+  .c-core .accent { fill: var(--core); }
+  .c-adm .accent { fill: var(--adm); }
+
+  .detail {
+    margin-top: 18px;
+    border: 1px solid var(--line);
+    border-radius: 14px;
+    padding: 22px;
+    background: #fff;
+    animation: fadeUp .35s ease;
+  }
+  @keyframes fadeUp { from { opacity: 0; transform: translateY(6px); } to { opacity: 1; transform: none; } }
+  .tag { display: inline-block; font-size: 12px; font-weight: 600; padding: 2px 10px; border-radius: 999px; margin-bottom: 8px; }
+  .tag.cust { background: var(--cust-soft); color: var(--cust); }
+  .tag.core { background: var(--core-soft); color: var(--core); }
+  .tag.adm { background: var(--adm-soft); color: var(--adm); }
+  .photo { display: block; width: 100%; aspect-ratio: 16 / 7; object-fit: cover; border-radius: 12px; margin-bottom: 16px; }
+  .ph { display: flex; align-items: center; justify-content: center; font-size: 13px; color: var(--ink2); border: 1px dashed #d0d5dd; background: repeating-linear-gradient(45deg, #f8f9fb, #f8f9fb 10px, #eef1f5 10px, #eef1f5 20px); }
+  .detail h2 { font-size: 20px; font-weight: 700; margin: 0 0 6px; }
+  .detail .desc { font-size: 14px; color: var(--ink2); margin: 0 0 18px; }
+  .cols { display: grid; grid-template-columns: 1fr 1fr; gap: 20px; }
+  @media (max-width: 560px) { .cols { grid-template-columns: 1fr; } }
+  .hd { font-size: 13px; font-weight: 600; color: var(--ink3); text-transform: uppercase; letter-spacing: .06em; margin: 0 0 8px; }
+  .detail ul { list-style: none; margin: 0; padding: 0; }
+  .detail li { font-size: 14px; padding: 6px 0 6px 0; border-bottom: 1px dashed var(--line); position: relative; padding-right: 16px; }
+  .detail li:last-child { border-bottom: none; }
+  .detail li::before { content: ""; position: absolute; right: 0; top: 14px; width: 6px; height: 6px; border-radius: 50%; background: var(--ink3); }
+  .detail.ideas li::before { background: var(--gold); }
+  .hint { text-align: center; font-size: 13px; color: var(--ink3); margin: 14px 0 0; }
+  .foot { text-align: center; font-size: 12px; color: var(--ink3); margin-top: 22px; font-family: "Inter", sans-serif; }
+</style>
+</head>
+<body>
+<div class="wrap">
+  <section class="card">
+    <div class="legend">
+      <span><i class="dot" style="background:var(--cust)"></i>واجهة العميل</span>
+      <span><i class="dot" style="background:var(--core)"></i>مسار الشراء</span>
+      <span><i class="dot" style="background:var(--adm)"></i>لوحة الإدارة</span>
+      <span><i class="dot" style="background:var(--gold)"></i>تدفق الطلبات والبيانات</span>
+    </div>
+
+    <svg id="flowmap" width="100%" viewBox="0 0 680 520" role="img" xmlns="http://www.w3.org/2000/svg">
+      <title>Store flow map</title>
+      <desc>Customer storefront pages on the left, admin dashboard on the right, with animated flow dots showing orders and data moving between them</desc>
+      <defs>
+        <marker id="arrow" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse">
+          <path d="M2 1L8 5L2 9" fill="none" stroke="#98a2b3" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/>
+        </marker>
+        <filter id="soft" x="-10%" y="-10%" width="120%" height="130%">
+          <feDropShadow dx="0" dy="1" stdDeviation="1.5" flood-color="#101828" flood-opacity=".08"/>
+        </filter>
+      </defs>
+
+      <text class="zone" x="115" y="22" text-anchor="middle">STOREFRONT</text>
+      <text class="zone" x="570" y="22" text-anchor="middle">ADMIN</text>
+
+      <path id="c1" class="flow" d="M115 120 L115 160" fill="none" stroke="#98a2b3" stroke-width="1.2" marker-end="url(#arrow)"/>
+      <path id="c2" class="flow" d="M115 210 L115 250" fill="none" stroke="#98a2b3" stroke-width="1.2" marker-end="url(#arrow)"/>
+      <path id="c3" class="flow" d="M115 300 L115 340" fill="none" stroke="#98a2b3" stroke-width="1.2" marker-end="url(#arrow)"/>
+      <path id="c4" class="flow" d="M115 390 L115 430" fill="none" stroke="#98a2b3" stroke-width="1.2" marker-end="url(#arrow)"/>
+      <path id="pa" class="flow" d="M490 145 C 400 150, 300 200, 200 185" fill="none" stroke="#98a2b3" stroke-width="1.2" marker-end="url(#arrow)"/>
+      <path id="pb" class="flow" d="M200 455 C 330 470, 350 275, 490 275" fill="none" stroke="#98a2b3" stroke-width="1.2" marker-end="url(#arrow)"/>
+      <path id="pc" class="flow" d="M200 440 C 320 430, 380 405, 490 405" fill="none" stroke="#98a2b3" stroke-width="1.2" marker-end="url(#arrow)"/>
+      <path id="pd" class="flow" d="M650 275 C 680 200, 680 100, 650 55" fill="none" stroke="#98a2b3" stroke-width="1.2" marker-end="url(#arrow)"/>
+
+      <rect class="halo" x="26" y="66" width="178" height="58" rx="12" style="animation-delay:0s"/>
+      <g class="node c-cust" data-k="home" tabindex="0" role="button" aria-label="Home"><rect class="box" x="30" y="70" width="170" height="50" rx="10" filter="url(#soft)"/><rect class="accent" x="30" y="70" width="4" height="50" rx="2"/><text class="title" x="115" y="88" text-anchor="middle" dominant-baseline="central">Home</text><text class="sub" x="115" y="106" text-anchor="middle" dominant-baseline="central">بانرات وعروض ومنتجات</text></g>
+
+      <rect class="halo" x="26" y="156" width="178" height="58" rx="12" style="animation-delay:.5s"/>
+      <g class="node c-cust" data-k="products" tabindex="0" role="button" aria-label="Products"><rect class="box" x="30" y="160" width="170" height="50" rx="10" filter="url(#soft)"/><rect class="accent" x="30" y="160" width="4" height="50" rx="2"/><text class="title" x="115" y="178" text-anchor="middle" dominant-baseline="central">Products</text><text class="sub" x="115" y="196" text-anchor="middle" dominant-baseline="central">عرض المنتجات والتصنيفات</text></g>
+
+      <rect class="halo" x="26" y="246" width="178" height="58" rx="12" style="animation-delay:1s"/>
+      <g class="node c-cust" data-k="product" tabindex="0" role="button" aria-label="Product Details"><rect class="box" x="30" y="250" width="170" height="50" rx="10" filter="url(#soft)"/><rect class="accent" x="30" y="250" width="4" height="50" rx="2"/><text class="title" x="115" y="268" text-anchor="middle" dominant-baseline="central">Product Details</text><text class="sub" x="115" y="286" text-anchor="middle" dominant-baseline="central">صور، وصف، سعر، مقاسات</text></g>
+
+      <rect class="halo" x="26" y="336" width="178" height="58" rx="12" style="animation-delay:1.5s"/>
+      <g class="node c-cust" data-k="cart" tabindex="0" role="button" aria-label="Cart"><rect class="box" x="30" y="340" width="170" height="50" rx="10" filter="url(#soft)"/><rect class="accent" x="30" y="340" width="4" height="50" rx="2"/><text class="title" x="115" y="358" text-anchor="middle" dominant-baseline="central">Cart</text><text class="sub" x="115" y="376" text-anchor="middle" dominant-baseline="central">سلة المشتريات</text></g>
+
+      <rect class="halo" x="26" y="426" width="178" height="58" rx="12" style="animation-delay:2s"/>
+      <g class="node c-core" data-k="checkout" tabindex="0" role="button" aria-label="Checkout"><rect class="box" x="30" y="430" width="170" height="50" rx="10" filter="url(#soft)"/><rect class="accent" x="30" y="430" width="4" height="50" rx="2"/><text class="title" x="115" y="448" text-anchor="middle" dominant-baseline="central">Checkout</text><text class="sub" x="115" y="466" text-anchor="middle" dominant-baseline="central">بيانات العميل والعنوان</text></g>
+
+      <rect class="halo" x="486" y="26" width="168" height="58" rx="12" style="animation-delay:.3s"/>
+      <g class="node c-adm" data-k="stats" tabindex="0" role="button" aria-label="Stats"><rect class="box" x="490" y="30" width="160" height="50" rx="10" filter="url(#soft)"/><rect class="accent" x="490" y="30" width="4" height="50" rx="2"/><text class="title" x="570" y="48" text-anchor="middle" dominant-baseline="central">Stats</text><text class="sub" x="570" y="66" text-anchor="middle" dominant-baseline="central">إحصائيات المبيعات</text></g>
+
+      <rect class="halo" x="486" y="116" width="168" height="58" rx="12" style="animation-delay:.8s"/>
+      <g class="node c-adm" data-k="manage" tabindex="0" role="button" aria-label="Manage Products"><rect class="box" x="490" y="120" width="160" height="50" rx="10" filter="url(#soft)"/><rect class="accent" x="490" y="120" width="4" height="50" rx="2"/><text class="title" x="570" y="138" text-anchor="middle" dominant-baseline="central">Manage Products</text><text class="sub" x="570" y="156" text-anchor="middle" dominant-baseline="central">إضافة، تعديل، حذف، صور</text></g>
+
+      <rect class="halo" x="486" y="246" width="168" height="58" rx="12" style="animation-delay:1.3s"/>
+      <g class="node c-adm" data-k="orders" tabindex="0" role="button" aria-label="Orders"><rect class="box" x="490" y="250" width="160" height="50" rx="10" filter="url(#soft)"/><rect class="accent" x="490" y="250" width="4" height="50" rx="2"/><text class="title" x="570" y="268" text-anchor="middle" dominant-baseline="central">Orders</text><text class="sub" x="570" y="286" text-anchor="middle" dominant-baseline="central">متابعة وتغيير الحالة</text></g>
+
+      <rect class="halo" x="486" y="376" width="168" height="58" rx="12" style="animation-delay:1.8s"/>
+      <g class="node c-adm" data-k="inventory" tabindex="0" role="button" aria-label="Inventory"><rect class="box" x="490" y="380" width="160" height="50" rx="10" filter="url(#soft)"/><rect class="accent" x="490" y="380" width="4" height="50" rx="2"/><text class="title" x="570" y="398" text-anchor="middle" dominant-baseline="central">Inventory</text><text class="sub" x="570" y="416" text-anchor="middle" dominant-baseline="central">إدارة المخزون</text></g>
+
+      <circle r="4.5" fill="#f0a93b"><animateMotion dur="2s" begin="0s" repeatCount="indefinite"><mpath href="#c1"/></animateMotion></circle>
+      <circle r="4.5" fill="#f0a93b"><animateMotion dur="2s" begin="0.5s" repeatCount="indefinite"><mpath href="#c2"/></animateMotion></circle>
+      <circle r="4.5" fill="#f0a93b"><animateMotion dur="2s" begin="1s" repeatCount="indefinite"><mpath href="#c3"/></animateMotion></circle>
+      <circle r="4.5" fill="#f0a93b"><animateMotion dur="2s" begin="1.5s" repeatCount="indefinite"><mpath href="#c4"/></animateMotion></circle>
+      <circle r="4.5" fill="#f0a93b"><animateMotion dur="2.8s" begin="0s" repeatCount="indefinite"><mpath href="#pa"/></animateMotion></circle>
+      <circle r="4.5" fill="#f0a93b"><animateMotion dur="3.2s" begin="0.5s" repeatCount="indefinite"><mpath href="#pb"/></animateMotion></circle>
+      <circle r="4.5" fill="#f0a93b"><animateMotion dur="3s" begin="1.2s" repeatCount="indefinite"><mpath href="#pc"/></animateMotion></circle>
+      <circle r="4.5" fill="#f0a93b"><animateMotion dur="3.4s" begin="0.8s" repeatCount="indefinite"><mpath href="#pd"/></animateMotion></circle>
+    </svg>
+  </section>
+
+  <section id="detail" class="detail" aria-live="polite">
+    <p class="desc" style="margin:0">اختاري أي صفحة من المخطط لعرض مكوناتها واقتراحات البراند.</p>
+  </section>
+
+  <p class="foot">Interactive store blueprint · Click any page for details</p>
+</div>
+
+<script>
+var CAT = {
+  cust: { label: "واجهة العميل", cls: "cust" },
+  core: { label: "مسار الشراء", cls: "core" },
+  adm:  { label: "لوحة الإدارة", cls: "adm" }
+};
+
+var D = {
+  home: { c: "cust", t: "Home", desc: "أول صفحة العميل بيشوفها. مهمتها تجذبه للتصفح وتعرض أحدث الكوليكشنات.",
+    parts: ["بانر رئيسي كبير بصورة الكوليكشن الجديد وزر تسوق", "شريط عروض سريع", "منتجات مميزة (Best sellers)", "تصنيفات سريعة: تيشيرتات، هوديز، جينز، إكسسوارات", "زر واتساب عائم"],
+    ideas: ["عنوان البانر: \"ستايل يخصك - كوليكشن شتا 26\"", "شعار مختصر: \"اتحرك بستايلك\"", "شريط علوي: \"شحن مجاني على الطلبات فوق 800 جنيه\"", "قسم \"وصل حديثاً\" بصور موديلات شباب حقيقية", "تصنيفات بأسماء شبابية مثل: Oversize، Streetwear، Essentials"] },
+  products: { c: "cust", t: "Products", desc: "صفحة عرض كل المنتجات مقسمة حسب التصنيف، والعميل يتنقل منها للتفاصيل.",
+    parts: ["شبكة كروت المنتجات (صورة، اسم، سعر)", "تصنيفات جانبية أو علوية", "عداد عدد المنتجات وزر ترتيب", "ترقيم صفحات أو تحميل المزيد"],
+    ideas: ["كارت المنتج: صورة على موديل + اسم + سعر + badge \"جديد\" أو \"خصم\"", "تصنيفات: تيشيرتات أوفرسايز، هوديز، بنطلونات كارجو، جاكيتات، إكسسوارات", "ترتيب: الأحدث، الأكثر مبيعاً، الأقل سعراً", "عند تمرير الماوس أو اللمس: تظهر صورة ثانية للمنتج"] },
+  product: { c: "cust", t: "Product Details", desc: "صفحة المنتج الواحد. هنا القرار الشرائي يتحسم، فلازم تكون واضحة وسهلة.",
+    parts: ["معرض صور متعدد (أمامي، خلفي، تفاصيل، على موديل)", "اسم المنتج والسعر وسعر قبل الخصم", "وصف الخامة والقصة", "اختيار المقاس واللون", "الكمية وزر إضافة للسلة", "جدول المقاسات"],
+    ideas: ["مثال منتج: \"هودي أوفرسايز - بيج\"", "وصف: \"قطن 100% بخامة تقيلة وقصة واسعة تناسب ستايل الشارع\"", "ألوان: أسود، بيج، أخضر زيتي، رمادي", "مقاسات: S إلى XL مع جدول قياسات بالسنتيمتر", "زر إضافي: \"اسأل على واتساب عن المقاس\""] },
+  cart: { c: "cust", t: "Cart", desc: "سلة المشتريات. كل تفصيلة هنا ممكن تخلي العميل يكمل أو يسيب الطلب.",
+    parts: ["قائمة المنتجات المختارة مع الصورة والمقاس واللون", "تعديل الكمية وحذف المنتج", "كوبون خصم", "ملخص الإجمالي والشحن", "زر متابعة للدفع"],
+    ideas: ["رسالة تشجيع: \"باقي 150 جنيه وتاخد شحن مجاني\"", "كود خصم للشباب مثل: YOUNG10", "اقتراح منتجات مكملة قبل الدفع (مثلاً كاب مع الهودي)", "حفظ السلة لو العميل سابها ورجع تاني"] },
+  checkout: { c: "core", t: "Checkout", desc: "صفحة إتمام الطلب. كل خانة زيادة بتزود احتمال إن العميل يسيب الطلب، فخليها قليلة وواضحة.",
+    parts: ["الاسم ورقم الموبايل", "المحافظة والعنوان التفصيلي", "طريقة الدفع", "ملخص الطلب", "زر تأكيد الطلب"],
+    ideas: ["طرق دفع: الدفع عند الاستلام، فودافون كاش، إنستاباي", "رسالة تأكيد تتبعت للعميل على واتساب فوراً", "حقل ملاحظات اختياري للمقاس أو العنوان", "رقم موبايل بصيغة مصرية مع تحقق تلقائي"] },
+  stats: { c: "adm", t: "Stats", desc: "لوحة الإحصائيات. بتساعد صاحب البراند يفهم إيه اللي شغال وإيه اللي لأ.",
+    parts: ["إجمالي المبيعات اليومي والأسبوعي والشهري", "عدد الطلبات ومتوسط قيمة الطلب", "أكثر المنتجات مبيعاً", "أكثر المحافظات طلباً", "رسم بياني للمبيعات"],
+    ideas: ["مثال: \"أكثر منتج مبيعاً: الهودي الأسود\"", "مقارنة مبيعات الأسبوع الحالي بالماضي", "نسبة الطلبات الملغية وأسبابها", "تحليل: أي تصنيف بيجيب أعلى ربح"] },
+  manage: { c: "adm", t: "Manage Products", desc: "إدارة المنتجات من لوحة الإدارة: إضافة وتعديل وحذف، ورفع الصور، وإدارة المقاسات والألوان.",
+    parts: ["نموذج إضافة منتج", "رفع عدة صور للمنتج", "إدارة المقاسات والألوان", "حذف أو إخفاء منتج", "تصنيف المنتج"],
+    ideas: ["الحقول: اسم المنتج، كود SKU، السعر، سعر قبل الخصم، التصنيف، الوصف", "رفع الصور بالسحب والإفلات مع ترتيب الصورة الأساسية", "إخفاء المنتج مؤقتاً بدل حذفه", "نسخ منتج موجود لتسريع إضافة لون جديد"] },
+  orders: { c: "adm", t: "Orders", desc: "متابعة الطلبات وتغيير حالتها. هنا الفريق بيشتغل يومياً.",
+    parts: ["قائمة الطلبات مع الفلترة والبحث", "تفاصيل كل طلب", "تغيير الحالة", "طباعة بوليصة أو فاتورة"],
+    ideas: ["حالات الطلب: جديد، قيد التجهيز، تم الشحن، تم التسليم، ملغي", "تغيير الحالة بضغطة واحدة", "رسالة واتساب تلقائية للعميل مع كل تغيير حالة", "ألوان مختلفة للحالات عشان الفريق يشوف بسرعة"] },
+  inventory: { c: "adm", t: "Inventory", desc: "إدارة المخزون بالمقاس واللون، عشان ميحصلش بيع لمنتج خلص.",
+    parts: ["الكمية المتاحة لكل مقاس ولون", "تنبيه عند قرب النفاد", "تسجيل الوارد والصادر", "تحديث الكمية بعد كل طلب"],
+    ideas: ["تنبيه: \"الهودي البيج مقاس M باقي 3 قطع\"", "إخفاء المقاس تلقائياً من المتجر لما يخلص", "جرد سريع بالباركود", "تقرير أسبوعي بالمنتجات الراكدة"] }
+};
+
+function show(k, el) {
+  document.querySelectorAll('#flowmap .node').forEach(function (n) { n.classList.remove('active'); });
+  if (el) el.classList.add('active');
+  var d = D[k];
+  if (!d) return;
+  var cat = CAT[d.c];
+  var box = document.getElementById('detail');
+  var photo = d.photo
+    ? '<img class="photo" src="' + d.photo + '" alt="' + d.t + '">'
+    : '<div class="photo ph">مكان صورة: ' + d.t + '</div>';
+  box.innerHTML =
+    photo +
+    '<span class="tag ' + cat.cls + '">' + cat.label + '</span>' +
+    '<h2>' + d.t + '</h2>' +
+    '<p class="desc">' + d.desc + '</p>' +
+    '<div class="cols">' +
+      '<div><div class="hd">مكونات الصفحة</div><ul>' + d.parts.map(function (x) { return '<li>' + x + '</li>'; }).join('') + '</ul></div>' +
+      '<div><div class="hd">اقتراحات</div><ul class="ideas">' + d.ideas.map(function (x) { return '<li>' + x + '</li>'; }).join('') + '</ul></div>' +
+    '</div>';
+  box.classList.remove('ideas');
+  void box.offsetWidth;
+  box.style.animation = 'none';
+  void box.offsetWidth;
+  box.style.animation = '';
+}
+
+var svg = document.getElementById('flowmap');
+svg.addEventListener('click', function (e) {
+  var g = e.target.closest ? e.target.closest('[data-k]') : null;
+  if (g) show(g.getAttribute('data-k'), g);
+});
+svg.addEventListener('keydown', function (e) {
+  if (e.key !== 'Enter' && e.key !== ' ') return;
+  var g = e.target.closest ? e.target.closest('[data-k]') : null;
+  if (g) { e.preventDefault(); show(g.getAttribute('data-k'), g); }
+});
+</script>
+</body>
+</html>

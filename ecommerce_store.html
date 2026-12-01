@@ -1,0 +1,946 @@
+<!DOCTYPE html>
+<html lang="en" dir="ltr">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>ecommerce_store</title>
+  <!-- Tailwind CSS -->
+  <script src="https://cdn.tailwindcss.com"></script>
+  <!-- Google Fonts -->
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:ital,wght@0,500;0,600;0,700;1,500;1,600&family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet" />
+  <!-- Three.js r128 -->
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
+
+  <script>
+    tailwind.config = {
+      theme: {
+        extend: {
+          fontFamily: {
+            serifLux: ['Cormorant Garamond', 'Georgia', 'serif'],
+            sansLux: ['Plus Jakarta Sans', '-apple-system', 'BlinkMacSystemFont', 'sans-serif'],
+          },
+          colors: {
+            atelierBg: '#F5F1EA',
+            atelierSurface: '#EDE7DC',
+            atelierInk: '#141413',
+            atelierMuted: '#6E6A63',
+          },
+        },
+      },
+    };
+  </script>
+
+  <link rel="stylesheet" href="styles/main.css" />
+</head>
+<body class="bg-[#F5F1EA] text-[#141413] antialiased">
+
+  <!-- Minimalist Sticky Top Navigation Bar -->
+  <header class="fixed top-0 inset-x-0 z-40 pointer-events-none">
+    <div id="topBarContent" class="max-w-7xl mx-auto px-4 sm:px-8 h-16 sm:h-20 flex items-center justify-between">
+      <!-- Brand Mark -->
+      <button
+        id="brandResetBtn"
+        onclick="switchPage('home'); scrollToRackAndReset();"
+        class="pointer-events-auto text-left group cursor-pointer focus:outline-none"
+        title="Return to 3D Rack"
+      >
+        <span class="font-serifLux italic text-xl sm:text-2xl font-bold tracking-[0.14em] text-[#141413] group-hover:opacity-75 transition">
+          ECOMMERCE STORE
+        </span>
+      </button>
+
+      <!-- Clean Section Links (Desktop & Mobile Quick Nav) -->
+      <nav id="topNav" class="pointer-events-auto flex items-center gap-4 sm:gap-7 px-4 sm:px-6 py-2 rounded-full bg-[#F5F1EA]/90 border border-[#141413]/10 backdrop-blur-md text-[11px] sm:text-xs font-semibold tracking-wider text-[#141413]/80">
+        <button onclick="switchPage('home'); scrollToRackAndReset();" id="navRackBtn" class="text-[#141413] font-bold hover:text-[#141413] transition cursor-pointer">Rack</button>
+        <button onclick="switchPage('catalog', 'All')" id="navShopAllBtn" class="hover:text-[#141413] transition cursor-pointer">Shop All</button>
+        <a href="#collectionsSection" onclick="switchPage('home')" class="hidden sm:inline hover:text-[#141413] transition">Lookbook</a>
+        <a href="#craftSection" onclick="switchPage('home')" class="hidden sm:inline hover:text-[#141413] transition">About</a>
+      </nav>
+
+      <!-- Minimal Status / Cart Button -->
+      <div class="pointer-events-auto flex items-center gap-2.5">
+        <button
+          id="cartButton"
+          onclick="openCartDrawer()"
+          class="flex items-center gap-2.5 px-4 py-2 rounded-full bg-[#F5F1EA]/90 hover:bg-[#141413] text-[#141413] hover:text-[#F5F1EA] border border-[#141413]/15 shadow-xs backdrop-blur-md transition-all duration-300 cursor-pointer"
+        >
+          <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="1.75" viewBox="0 0 24 24">
+            <path stroke-linecap="round" stroke-linejoin="round" d="M15.75 10.5V6a3.75 3.75 0 10-7.5 0v4.5m11.356-1.993l1.263 12c.07.665-.45 1.243-1.119 1.243H4.25a1.125 1.125 0 01-1.12-1.243l1.264-12A1.125 1.125 0 015.513 7.5h12.974c.576 0 1.059.435 1.119 1.007z" />
+          </svg>
+          <span class="text-xs font-semibold tracking-wide">Bag</span>
+          <span
+            id="cartBadgeCount"
+            class="text-[11px] font-bold w-5 h-5 rounded-full bg-[#141413] text-[#F5F1EA] flex items-center justify-center transition"
+          >
+            0
+          </span>
+        </button>
+      </div>
+    </div>
+  </header>
+
+  <!-- ======================================================================= -->
+  <!-- HOME PAGE VIEW (3D RACK + CRAFT STORY + 3 CATEGORIES)                   -->
+  <!-- ======================================================================= -->
+  <main id="homePageView" class="w-full">
+  <!-- SECTION 1: HERO INTERACTIVE 3D CLOTHING RACK                            -->
+  <section id="rackSection" class="relative w-full h-screen overflow-hidden bg-[#F5F1EA]">
+
+    <!-- Three.js Canvas -->
+    <canvas id="threeCanvas"></canvas>
+
+    <!-- Hover Preview Pill on Rack (Shows hovered sweatshirt name, color & price without clicking) -->
+    <div
+      id="rackHoverBadge"
+      class="fixed z-20 pointer-events-none opacity-0 transition-opacity duration-200 -translate-x-1/2 -translate-y-full px-3.5 py-2 rounded-2xl bg-[#141413]/92 text-[#F5F1EA] shadow-xl backdrop-blur-md border border-[#F5F1EA]/15 text-center"
+    >
+      <div id="hoverItemName" class="text-xs font-bold tracking-wide whitespace-nowrap">Warm Oatmeal Crewneck</div>
+      <div id="hoverItemMeta" class="text-[10px] text-[#F5F1EA]/75 font-semibold mt-0.5 whitespace-nowrap">Warm Oatmeal • $135</div>
+    </div>
+
+    <!-- Rack Mode Subtle Header Caption -->
+    <div
+      id="rackCaptionBar"
+      class="absolute top-20 sm:top-24 inset-x-0 z-20 pointer-events-none flex flex-col items-center px-4 text-center transition-all duration-500"
+    >
+      <p class="text-[10px] sm:text-[11px] uppercase tracking-[0.28em] text-[#6E6A63] font-semibold">
+        AUTUMN / WINTER • 3D RACK COLLECTION
+      </p>
+    </div>
+
+    <!-- Rack Mode Floating Pill Strip + Scroll Cue -->
+    <div
+      id="rackQuickPills"
+      class="absolute bottom-4 sm:bottom-6 inset-x-0 z-20 pointer-events-none flex flex-col items-center gap-2.5 px-3 transition-all duration-500"
+    >
+      <div class="pointer-events-auto flex items-center gap-1.5 sm:gap-2 p-1.5 rounded-full bg-[#EDE7DC]/95 border border-[#141413]/15 backdrop-blur-md shadow-md max-w-full overflow-x-auto">
+        <div id="rackPillsContainer" class="flex items-center gap-1 sm:gap-1.5"></div>
+      </div>
+
+      <a
+        href="#craftSection"
+        class="pointer-events-auto inline-flex items-center gap-1.5 text-[10px] uppercase tracking-[0.24em] text-[#6E6A63] hover:text-[#141413] transition py-1"
+      >
+        <span>Explore The Atelier</span>
+        <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" stroke-width="1.8" viewBox="0 0 24 24">
+          <path stroke-linecap="round" stroke-linejoin="round" d="M19.5 8.25l-7.5 7.5-7.5-7.5" />
+        </svg>
+      </a>
+    </div>
+
+    <!-- Inspect Mode Top-Right Close (X) Button & Easy 360° Controls -->
+    <div
+      id="inspectTopBar"
+      class="fixed top-20 sm:top-24 inset-x-0 z-30 pointer-events-none opacity-0 -translate-y-3 transition-all duration-400"
+    >
+      <div class="max-w-5xl mx-auto px-4 sm:px-8 flex flex-wrap items-center justify-between gap-2">
+        <div class="pointer-events-auto flex flex-wrap items-center gap-1.5 sm:gap-2">
+          <div class="inline-flex items-center gap-2 px-3 py-1.5 rounded-full bg-[#EDE7DC]/95 border border-[#141413]/12 backdrop-blur-md text-[11px] font-medium text-[#141413]/80">
+            <svg class="w-3.5 h-3.5 opacity-75 shrink-0" fill="none" stroke="currentColor" stroke-width="1.8" viewBox="0 0 24 24">
+              <path stroke-linecap="round" stroke-linejoin="round" d="M21 12a9 9 0 11-18 0 9 9 0 0118 0z" />
+              <path stroke-linecap="round" stroke-linejoin="round" d="M3.6 9h16.8M3.6 15h16.8" />
+            </svg>
+            <span id="zoomHintText" class="hidden sm:inline">Drag 360° • Scroll to zoom</span>
+            <span class="sm:hidden">Drag 360° • Pinch</span>
+          </div>
+
+          <button
+            id="autoSpinToggleBtn"
+            onclick="toggleAutoSpin()"
+            class="min-h-10 sm:min-h-0 px-3 py-1.5 rounded-full bg-[#EDE7DC]/95 hover:bg-[#141413] text-[#141413] hover:text-[#F5F1EA] border border-[#141413]/15 text-[11px] font-semibold transition cursor-pointer"
+          >
+            Auto 360°: Off
+          </button>
+
+          <button
+            onclick="adjustZoom(-0.2)"
+            title="Zoom out"
+            class="w-10 h-10 sm:w-7 sm:h-7 rounded-full bg-[#EDE7DC]/95 hover:bg-[#141413] text-[#141413] hover:text-[#F5F1EA] border border-[#141413]/15 text-xs font-bold flex items-center justify-center transition cursor-pointer"
+          >
+            −
+          </button>
+
+          <button
+            onclick="adjustZoom(0.2)"
+            title="Zoom in"
+            class="w-10 h-10 sm:w-7 sm:h-7 rounded-full bg-[#EDE7DC]/95 hover:bg-[#141413] text-[#141413] hover:text-[#F5F1EA] border border-[#141413]/15 text-xs font-bold flex items-center justify-center transition cursor-pointer"
+          >
+            +
+          </button>
+
+          <button
+            onclick="resetInspectionAngle()"
+            title="Reset angle & zoom"
+            class="min-h-10 sm:min-h-0 px-2.5 py-1.5 rounded-full bg-[#EDE7DC]/95 hover:bg-[#141413] text-[#141413] hover:text-[#F5F1EA] border border-[#141413]/15 text-[11px] font-semibold transition cursor-pointer"
+          >
+            Reset
+          </button>
+        </div>
+
+        <button
+          id="closeInspectBtn"
+          onclick="returnToRack()"
+          aria-label="Close 3D inspection and return to rack"
+          class="pointer-events-auto w-10 h-10 sm:w-11 sm:h-11 rounded-full bg-[#141413] hover:bg-neutral-800 text-[#F5F1EA] shadow-lg flex items-center justify-center transition-transform duration-200 hover:scale-105 active:scale-95 cursor-pointer"
+        >
+          <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+            <path stroke-linecap="round" stroke-linejoin="round" d="M6 18L18 6M6 6l12 12" />
+          </svg>
+        </button>
+      </div>
+    </div>
+
+    <!-- Inspect Mode Subtle Left / Right Piece Navigation Arrows -->
+    <div
+      id="inspectSideNav"
+      class="fixed inset-x-0 top-1/2 -translate-y-1/2 z-30 pointer-events-none opacity-0 transition-opacity duration-300"
+    >
+      <div class="max-w-5xl mx-auto px-3 sm:px-8 flex items-center justify-between">
+        <button
+          onclick="stepInspectPiece(-1)"
+          aria-label="Previous sweatshirt"
+          class="pointer-events-auto w-10 h-10 sm:w-11 sm:h-11 rounded-full bg-[#EDE7DC]/90 hover:bg-[#141413] text-[#141413] hover:text-[#F5F1EA] border border-[#141413]/15 backdrop-blur-md shadow-md flex items-center justify-center transition-all duration-200 hover:scale-105 active:scale-95 cursor-pointer"
+        >
+          <svg class="w-4 h-4 sm:w-5 sm:h-5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+            <path stroke-linecap="round" stroke-linejoin="round" d="M15.75 19.5L8.25 12l7.5-7.5" />
+          </svg>
+        </button>
+
+        <button
+          onclick="stepInspectPiece(1)"
+          aria-label="Next sweatshirt"
+          class="pointer-events-auto w-10 h-10 sm:w-11 sm:h-11 rounded-full bg-[#EDE7DC]/90 hover:bg-[#141413] text-[#141413] hover:text-[#F5F1EA] border border-[#141413]/15 backdrop-blur-md shadow-md flex items-center justify-center transition-all duration-200 hover:scale-105 active:scale-95 cursor-pointer"
+        >
+          <svg class="w-4 h-4 sm:w-5 sm:h-5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+            <path stroke-linecap="round" stroke-linejoin="round" d="M8.25 4.5l7.5 7.5-7.5 7.5" />
+          </svg>
+        </button>
+      </div>
+    </div>
+
+    <!-- Inspect Mode Bottom Controls Card (Under the 3D View) -->
+    <div
+      id="inspectBottomCard"
+      class="inspect-panel fixed bottom-3 sm:bottom-6 inset-x-0 z-30 pointer-events-none translate-y-full opacity-0 px-3 sm:px-6"
+    >
+      <div class="pointer-events-auto max-h-[calc(100vh-8rem)] overflow-y-auto luxury-scroll max-w-xl mx-auto rounded-3xl bg-[#F5F1EA]/95 border border-[#141413]/15 shadow-2xl shadow-black/15 backdrop-blur-xl p-4 sm:p-6">
+        <!-- Title & Price Row -->
+        <div class="flex items-start justify-between gap-4 pb-3.5 border-b border-[#141413]/10">
+          <div>
+            <span id="inspectSku" class="text-[10px] uppercase tracking-[0.22em] text-[#6E6A63] font-semibold block">
+              AW-01
+            </span>
+            <h2 id="inspectTitle" class="font-serifLux text-xl sm:text-2xl font-bold text-[#141413] leading-tight mt-0.5">
+              Heavyweight Boxy Sweatshirt
+            </h2>
+          </div>
+          <div class="text-right shrink-0">
+            <span id="inspectPrice" class="text-lg sm:text-xl font-extrabold text-[#141413] tabular-nums">
+              $145
+            </span>
+          </div>
+        </div>
+
+        <!-- Size & Color Selectors Row -->
+        <div class="mt-3.5 grid grid-cols-1 sm:grid-cols-2 gap-3.5 sm:gap-5 items-center">
+          <!-- Sizes: M, L, XL, XXL -->
+          <div>
+            <div class="flex items-center justify-between mb-1.5">
+              <div class="flex items-center gap-2">
+                <span class="text-[11px] font-bold uppercase tracking-wider text-[#6E6A63]">Size</span>
+                <button
+                  type="button"
+                  onclick="openSizeGuide()"
+                  class="text-[10px] font-semibold underline underline-offset-2 text-[#6E6A63] hover:text-[#141413] transition cursor-pointer"
+                >
+                  Size Guide
+                </button>
+              </div>
+              <span id="selectedSizeLabel" class="text-[11px] font-bold text-[#141413]">M</span>
+            </div>
+            <div id="sizeButtonsGroup" class="grid grid-cols-4 gap-1.5">
+              <!-- Populated dynamically with M, L, XL, XXL -->
+            </div>
+          </div>
+
+          <!-- Colors -->
+          <div>
+            <div class="flex items-center justify-between mb-1.5">
+              <span class="text-[11px] font-bold uppercase tracking-wider text-[#6E6A63]">Color</span>
+              <span id="selectedColorLabel" class="text-[11px] font-semibold text-[#141413] truncate max-w-[120px]">Oatmeal</span>
+            </div>
+            <div id="colorButtonsGroup" class="flex items-center gap-2.5">
+              <!-- Populated dynamically -->
+            </div>
+          </div>
+        </div>
+
+        <!-- Big Black Add to Cart Button -->
+        <div class="mt-4">
+          <button
+            id="addToCartBtn"
+            onclick="handleAddToCart()"
+            class="w-full py-3.5 sm:py-4 px-6 rounded-2xl bg-[#141413] hover:bg-neutral-800 active:scale-[0.99] text-[#F5F1EA] font-bold text-sm sm:text-base tracking-wide shadow-lg transition-all duration-200 flex items-center justify-center gap-2.5 cursor-pointer"
+          >
+            <svg class="w-4 h-4 sm:w-5 sm:h-5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+              <path stroke-linecap="round" stroke-linejoin="round" d="M15.75 10.5V6a3.75 3.75 0 10-7.5 0v4.5m11.356-1.993l1.263 12c.07.665-.45 1.243-1.119 1.243H4.25a1.125 1.125 0 01-1.12-1.243l1.264-12A1.125 1.125 0 015.513 7.5h12.974c.576 0 1.059.435 1.119 1.007z" />
+            </svg>
+            <span id="addToCartLabel">Add to Cart</span>
+            <span class="opacity-45">•</span>
+            <span id="addToCartPrice" class="tabular-nums">$145</span>
+          </button>
+        </div>
+      </div>
+    </div>
+
+    <!-- Shopping Bag Slide-Over Drawer -->
+    <div id="cartDrawer" class="fixed inset-0 z-50 hidden">
+      <div
+        id="cartBackdrop"
+        onclick="closeCartDrawer()"
+        class="drawer-backdrop fixed inset-0 bg-black/35 backdrop-blur-xs opacity-0"
+      ></div>
+      <aside
+        id="cartPanel"
+        class="drawer-slide fixed top-0 right-0 h-full w-full max-w-md bg-[#F5F1EA] border-l border-[#141413]/15 shadow-2xl flex flex-col justify-between translate-x-full z-10"
+      >
+        <div class="p-4 sm:p-6 border-b border-[#141413]/10 flex items-center justify-between">
+          <div>
+            <span class="text-[10px] uppercase tracking-[0.22em] text-[#6E6A63] font-semibold block">ATELIER WARDROBE</span>
+            <h3 class="font-serifLux text-2xl font-bold text-[#141413]">Shopping Bag</h3>
+          </div>
+          <button
+            onclick="closeCartDrawer()"
+            aria-label="Close bag"
+            class="w-10 h-10 rounded-full bg-[#EDE7DC] hover:bg-[#141413] text-[#141413] hover:text-[#F5F1EA] flex items-center justify-center transition cursor-pointer"
+          >
+            ✕
+          </button>
+        </div>
+
+        <div id="cartItemsContainer" class="luxury-scroll flex-1 overflow-y-auto p-4 sm:p-6 space-y-3"></div>
+
+        <div class="p-4 sm:p-6 bg-[#EDE7DC]/75 border-t border-[#141413]/10 space-y-4">
+          <!-- Free Shipping Progress Bar -->
+          <div class="space-y-1.5">
+            <div class="flex items-center justify-between text-[11px] font-semibold">
+              <span id="freeShippingText" class="text-[#141413]">Add $250 for complimentary shipping</span>
+              <span id="freeShippingPct" class="text-[#6E6A63] tabular-nums">0%</span>
+            </div>
+            <div class="w-full h-1.5 rounded-full bg-[#141413]/10 overflow-hidden">
+              <div id="freeShippingBar" class="h-full bg-[#141413] rounded-full transition-all duration-300" style="width: 0%;"></div>
+            </div>
+          </div>
+
+          <div class="flex items-center justify-between text-sm">
+            <span class="text-[#6E6A63] font-semibold">Subtotal</span>
+            <span id="cartSubtotal" class="text-lg font-extrabold text-[#141413] tabular-nums">$0</span>
+          </div>
+          <button
+            onclick="checkoutOrder()"
+            class="w-full py-3.5 rounded-2xl bg-[#141413] hover:bg-neutral-800 text-[#F5F1EA] font-bold text-sm tracking-wide transition cursor-pointer"
+          >
+            Checkout
+          </button>
+        </div>
+      </aside>
+    </div>
+
+    <!-- Order Confirmation Receipt Modal with WhatsApp Action -->
+    <div id="orderReceiptModal" class="fixed inset-0 z-50 hidden items-center justify-center p-4">
+      <div onclick="closeOrderReceipt()" class="fixed inset-0 bg-black/45 backdrop-blur-xs"></div>
+      <div class="relative z-10 max-h-[calc(100vh-2rem)] overflow-y-auto luxury-scroll w-full max-w-md rounded-3xl bg-[#F5F1EA] border border-[#141413]/15 shadow-2xl p-4 sm:p-7 space-y-5">
+        <div class="flex items-start justify-between gap-3 pb-4 border-b border-[#141413]/10">
+          <div>
+            <span class="inline-block px-2.5 py-1 rounded-full bg-emerald-900/10 text-emerald-900 text-[10px] font-bold uppercase tracking-widest">
+              ORDER CONFIRMED
+            </span>
+            <h3 class="font-serifLux text-2xl sm:text-3xl font-bold text-[#141413] mt-1.5">
+              Thank You, <span id="receiptCustomerName">Client</span>
+            </h3>
+            <p class="text-xs text-[#6E6A63] mt-0.5">Order Reference: <strong id="receiptOrderId" class="text-[#141413]">#AW-0000</strong></p>
+          </div>
+          <button
+            onclick="closeOrderReceipt()"
+            aria-label="Close receipt"
+            class="w-10 h-10 rounded-full bg-[#EDE7DC] hover:bg-[#141413] text-[#141413] hover:text-[#F5F1EA] flex items-center justify-center text-xs transition cursor-pointer"
+          >
+            ✕
+          </button>
+        </div>
+
+        <div id="receiptItemsSummary" class="space-y-2 max-h-44 overflow-y-auto luxury-scroll text-xs"></div>
+
+        <div class="p-3.5 rounded-2xl bg-[#EDE7DC]/75 border border-[#141413]/10 space-y-1.5 text-xs">
+          <div class="flex justify-between text-[#6E6A63]">
+            <span>Delivery Address</span>
+            <span id="receiptAddress" class="font-semibold text-[#141413] text-right max-w-[60%] truncate">—</span>
+          </div>
+          <div class="flex justify-between text-[#6E6A63]">
+            <span>Payment Method</span>
+            <span id="receiptPayment" class="font-bold text-[#141413]">COD</span>
+          </div>
+          <div class="flex justify-between text-sm font-extrabold text-[#141413] pt-1.5 border-t border-[#141413]/10">
+            <span>Total Paid / Due</span>
+            <span id="receiptTotal" class="tabular-nums">$0</span>
+          </div>
+        </div>
+
+        <div class="space-y-2.5">
+          <a
+            id="receiptWhatsappBtn"
+            href="#"
+            target="_blank"
+            rel="noopener noreferrer"
+            class="w-full py-3.5 px-4 rounded-2xl bg-[#141413] hover:bg-neutral-800 text-[#F5F1EA] font-bold text-xs sm:text-sm tracking-wide flex items-center justify-center gap-2 transition"
+          >
+            <span>Send Order Confirmation on WhatsApp ↗</span>
+          </a>
+          <button
+            onclick="closeOrderReceipt()"
+            class="w-full py-2.5 rounded-xl bg-[#EDE7DC] hover:bg-[#141413]/10 text-[#141413] text-xs font-bold transition cursor-pointer"
+          >
+            Back to Atelier
+          </button>
+        </div>
+      </div>
+    </div>
+
+    <!-- Subtle Notification Pill -->
+    <div
+      id="toastBanner"
+      class="fixed top-20 left-1/2 -translate-x-1/2 z-50 px-5 py-2.5 rounded-full bg-[#141413] text-[#F5F1EA] text-xs font-semibold shadow-xl opacity-0 -translate-y-4 pointer-events-none transition-all duration-300"
+    >
+      <span id="toastMessage">Added to bag</span>
+    </div>
+
+    <!-- Minimal Size Guide Modal -->
+    <div id="sizeGuideModal" class="fixed inset-0 z-50 hidden items-center justify-center p-4">
+      <div
+        onclick="closeSizeGuide()"
+        class="fixed inset-0 bg-black/35 backdrop-blur-xs"
+      ></div>
+      <div class="relative z-10 max-h-[calc(100vh-2rem)] overflow-y-auto luxury-scroll w-full max-w-md rounded-3xl bg-[#F5F1EA] border border-[#141413]/15 shadow-2xl p-4 sm:p-6">
+        <div class="flex items-start justify-between gap-4 pb-3.5 border-b border-[#141413]/10">
+          <div>
+            <span class="text-[10px] uppercase tracking-[0.22em] text-[#6E6A63] font-semibold block">BOXY RELAXED FIT</span>
+            <h3 class="font-serifLux text-2xl font-bold text-[#141413]">Size Guide (cm)</h3>
+          </div>
+          <button
+            onclick="closeSizeGuide()"
+            aria-label="Close size guide"
+            class="w-10 h-10 rounded-full bg-[#EDE7DC] hover:bg-[#141413] text-[#141413] hover:text-[#F5F1EA] flex items-center justify-center text-xs transition cursor-pointer"
+          >
+            ✕
+          </button>
+        </div>
+
+        <div class="mt-4 overflow-x-auto rounded-2xl border border-[#141413]/12">
+          <table class="w-full min-w-[320px] text-left text-xs">
+            <thead class="bg-[#EDE7DC] text-[#141413] font-bold uppercase tracking-wider text-[10px]">
+              <tr>
+                <th class="py-2.5 px-3.5">Size</th>
+                <th class="py-2.5 px-3.5">Chest</th>
+                <th class="py-2.5 px-3.5">Length</th>
+                <th class="py-2.5 px-3.5">Sleeve</th>
+              </tr>
+            </thead>
+            <tbody class="divide-y divide-[#141413]/10 text-[#141413]/85 font-medium tabular-nums">
+              <tr>
+                <td class="py-2.5 px-3.5 font-bold">M</td>
+                <td class="py-2.5 px-3.5">60 cm</td>
+                <td class="py-2.5 px-3.5">69 cm</td>
+                <td class="py-2.5 px-3.5">62 cm</td>
+              </tr>
+              <tr>
+                <td class="py-2.5 px-3.5 font-bold">L</td>
+                <td class="py-2.5 px-3.5">63 cm</td>
+                <td class="py-2.5 px-3.5">71 cm</td>
+                <td class="py-2.5 px-3.5">63.5 cm</td>
+              </tr>
+              <tr>
+                <td class="py-2.5 px-3.5 font-bold">XL</td>
+                <td class="py-2.5 px-3.5">66 cm</td>
+                <td class="py-2.5 px-3.5">73 cm</td>
+                <td class="py-2.5 px-3.5">65 cm</td>
+              </tr>
+              <tr>
+                <td class="py-2.5 px-3.5 font-bold">XXL</td>
+                <td class="py-2.5 px-3.5">69 cm</td>
+                <td class="py-2.5 px-3.5">75 cm</td>
+                <td class="py-2.5 px-3.5">66.5 cm</td>
+              </tr>
+            </tbody>
+          </table>
+        </div>
+
+        <p class="mt-3 text-[11px] text-[#6E6A63]">
+          Cut in a slightly boxy silhouette. Choose your true size for the intended relaxed drape.
+        </p>
+      </div>
+    </div>
+  </section>
+
+  <!-- ======================================================================= -->
+  <!-- SECTION 2: THE CRAFT & HEAVYWEIGHT FABRIC STORY                         -->
+  <!-- ======================================================================= -->
+  <section id="craftSection" class="relative w-full py-20 sm:py-28 px-4 sm:px-8 border-t border-[#141413]/10 bg-[#F5F1EA]">
+    <div class="max-w-6xl mx-auto grid grid-cols-1 lg:grid-cols-12 gap-10 lg:gap-14 items-center">
+      <!-- Left Editorial Visual Card (Procedural Cotton Weave & Atelier Spec Plate) -->
+      <div class="lg:col-span-6">
+        <div class="relative rounded-3xl overflow-hidden bg-[#EDE7DC] border border-[#141413]/12 p-8 sm:p-12 aspect-[4/3] flex flex-col justify-between shadow-xs">
+          <!-- Subtle Architectural Grid Lines -->
+          <div
+            class="absolute inset-0 opacity-35 pointer-events-none"
+            style="background-image: radial-gradient(#141413 0.75px, transparent 0.75px); background-size: 18px 18px;"
+          ></div>
+
+          <div class="relative z-10 flex items-center justify-between">
+            <span class="px-3.5 py-1.5 rounded-full bg-[#F5F1EA] border border-[#141413]/15 text-[10px] font-bold uppercase tracking-[0.22em] text-[#141413]">
+              MILL SPEC • 460 GSM
+            </span>
+            <span class="text-xs font-serifLux italic text-[#6E6A63]">100% Combed Organic Cotton</span>
+          </div>
+
+          <div class="relative z-10 my-auto py-6">
+            <p class="font-serifLux italic text-3xl sm:text-5xl font-semibold text-[#141413] leading-[1.12]">
+              “Engineered to hold its sculptural drape wear after wear.”
+            </p>
+          </div>
+
+          <div class="relative z-10 grid grid-cols-3 gap-4 pt-5 border-t border-[#141413]/12">
+            <div>
+              <span class="block text-lg sm:text-xl font-extrabold text-[#141413]">460</span>
+              <span class="text-[10px] uppercase tracking-widest text-[#6E6A63] font-semibold">GSM Loopback</span>
+            </div>
+            <div>
+              <span class="block text-lg sm:text-xl font-extrabold text-[#141413]">0%</span>
+              <span class="text-[10px] uppercase tracking-widest text-[#6E6A63] font-semibold">Pre-Shrunk</span>
+            </div>
+            <div>
+              <span class="block text-lg sm:text-xl font-extrabold text-[#141413]">2×2</span>
+              <span class="text-[10px] uppercase tracking-widest text-[#6E6A63] font-semibold">Dense Ribbing</span>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <!-- Right Narrative & Key Pillars -->
+      <div class="lg:col-span-6 space-y-6">
+        <span class="text-[11px] uppercase tracking-[0.28em] text-[#6E6A63] font-semibold block">
+          THE CRAFT • TEXTILE ARCHITECTURE
+        </span>
+        <h2 class="font-serifLux text-3xl sm:text-5xl font-bold text-[#141413] leading-tight">
+          Quiet luxury built from heavyweight French terry.
+        </h2>
+        <p class="text-sm sm:text-base text-[#6E6A63] leading-relaxed">
+          Every sweatshirt on the Atelier rack is cut in a relaxed boxy silhouette with dropped shoulders, double-needle coverstitch seams, and custom-dyed organic yarns that soften without losing structure.
+        </p>
+
+        <div class="grid grid-cols-1 sm:grid-cols-2 gap-4 pt-2">
+          <div class="p-4 rounded-2xl bg-[#EDE7DC]/65 border border-[#141413]/10">
+            <h3 class="text-xs font-extrabold uppercase tracking-wider text-[#141413]">Garment-Dyed Finish</h3>
+            <p class="text-xs text-[#6E6A63] mt-1.5 leading-relaxed">
+              Enzyme-washed for a velvety matte hand-feel and nuanced earthy tones.
+            </p>
+          </div>
+          <div class="p-4 rounded-2xl bg-[#EDE7DC]/65 border border-[#141413]/10">
+            <h3 class="text-xs font-extrabold uppercase tracking-wider text-[#141413]">Reinforced Collar</h3>
+            <p class="text-xs text-[#6E6A63] mt-1.5 leading-relaxed">
+              High-tension ribbed neckline engineered to stay crisp and never stretch out.
+            </p>
+          </div>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- ======================================================================= -->
+  <!-- SECTION 3: CURATED COLLECTIONS (DIRECTLY LINKED TO 3D RACK)             -->
+  <!-- ======================================================================= -->
+  <section id="collectionsSection" class="relative w-full py-20 sm:py-28 px-4 sm:px-8 border-t border-[#141413]/10 bg-[#EDE7DC]/45">
+    <div class="max-w-6xl mx-auto">
+      <div class="flex flex-col sm:flex-row sm:items-end justify-between gap-4 mb-12">
+        <div>
+          <span class="text-[11px] uppercase tracking-[0.28em] text-[#6E6A63] font-semibold block">
+            CURATED CAPSULES
+          </span>
+          <h2 class="font-serifLux text-3xl sm:text-5xl font-bold text-[#141413] mt-1">
+            Shop by Silhouette
+          </h2>
+        </div>
+        <button
+          onclick="scrollToRackAndReset()"
+          class="self-start sm:self-auto px-5 py-2.5 rounded-full bg-[#141413] hover:bg-neutral-800 text-[#F5F1EA] text-xs font-bold tracking-wide transition cursor-pointer"
+        >
+          Inspect All 5 on 3D Rack ↑
+        </button>
+      </div>
+
+      <div class="grid grid-cols-1 md:grid-cols-3 gap-6">
+        <!-- Category Card 1: Sweatshirts -->
+        <article
+          onclick="switchPage('catalog', 'Sweatshirts')"
+          class="editorial-card group rounded-3xl bg-[#F5F1EA] border border-[#141413]/12 overflow-hidden cursor-pointer flex flex-col justify-between shadow-xs hover:shadow-xl transition-shadow duration-500"
+        >
+          <div class="p-7 sm:p-8">
+            <div class="editorial-card-media w-full aspect-[4/3] rounded-2xl bg-[#DDD4C3] border border-[#141413]/10 flex flex-col items-center justify-center p-6 text-center">
+              <span class="text-[10px] uppercase tracking-[0.26em] text-[#141413]/65 font-bold">CATEGORY 01</span>
+              <span class="font-serifLux italic text-3xl font-bold text-[#141413] mt-2">Sweatshirts</span>
+              <span class="mt-3 px-3 py-1 rounded-full bg-[#F5F1EA]/85 text-[11px] font-semibold text-[#141413]">
+                460 GSM Boxy Crewnecks
+              </span>
+            </div>
+            <div class="mt-6 flex items-center justify-between">
+              <div>
+                <h3 class="font-serifLux text-2xl font-bold text-[#141413]">Sweatshirts</h3>
+                <p class="text-xs text-[#6E6A63] mt-1">Browse full crewneck &amp; hoodie range</p>
+              </div>
+              <span class="w-9 h-9 rounded-full bg-[#EDE7DC] group-hover:bg-[#141413] text-[#141413] group-hover:text-[#F5F1EA] flex items-center justify-center text-sm font-bold transition">
+                ↗
+              </span>
+            </div>
+          </div>
+        </article>
+
+        <!-- Category Card 2: Outerwear -->
+        <article
+          onclick="switchPage('catalog', 'Outerwear')"
+          class="editorial-card group rounded-3xl bg-[#F5F1EA] border border-[#141413]/12 overflow-hidden cursor-pointer flex flex-col justify-between shadow-xs hover:shadow-xl transition-shadow duration-500"
+        >
+          <div class="p-7 sm:p-8">
+            <div class="editorial-card-media w-full aspect-[4/3] rounded-2xl bg-[#1B1B1D] text-[#F5F1EA] flex flex-col items-center justify-center p-6 text-center">
+              <span class="text-[10px] uppercase tracking-[0.26em] text-[#F5F1EA]/60 font-bold">CATEGORY 02</span>
+              <span class="font-serifLux italic text-3xl font-bold mt-2">Outerwear</span>
+              <span class="mt-3 px-3 py-1 rounded-full bg-[#F5F1EA]/12 text-[11px] font-semibold text-[#F5F1EA]">
+                Structured Wool &amp; Canvas
+              </span>
+            </div>
+            <div class="mt-6 flex items-center justify-between">
+              <div>
+                <h3 class="font-serifLux text-2xl font-bold text-[#141413]">Outerwear</h3>
+                <p class="text-xs text-[#6E6A63] mt-1">Overshirts, trenches &amp; zip jackets</p>
+              </div>
+              <span class="w-9 h-9 rounded-full bg-[#EDE7DC] group-hover:bg-[#141413] text-[#141413] group-hover:text-[#F5F1EA] flex items-center justify-center text-sm font-bold transition">
+                ↗
+              </span>
+            </div>
+          </div>
+        </article>
+
+        <!-- Category Card 3: Essentials -->
+        <article
+          onclick="switchPage('catalog', 'Essentials')"
+          class="editorial-card group rounded-3xl bg-[#F5F1EA] border border-[#141413]/12 overflow-hidden cursor-pointer flex flex-col justify-between shadow-xs hover:shadow-xl transition-shadow duration-500"
+        >
+          <div class="p-7 sm:p-8">
+            <div class="editorial-card-media w-full aspect-[4/3] rounded-2xl bg-[#2B3E32] text-[#F5F1EA] flex flex-col items-center justify-center p-6 text-center">
+              <span class="text-[10px] uppercase tracking-[0.26em] text-[#F5F1EA]/65 font-bold">CATEGORY 03</span>
+              <span class="font-serifLux italic text-3xl font-bold mt-2">Essentials</span>
+              <span class="mt-3 px-3 py-1 rounded-full bg-[#F5F1EA]/15 text-[11px] font-semibold text-[#F5F1EA]">
+                Everyday Heavy Staples
+              </span>
+            </div>
+            <div class="mt-6 flex items-center justify-between">
+              <div>
+                <h3 class="font-serifLux text-2xl font-bold text-[#141413]">Essentials</h3>
+                <p class="text-xs text-[#6E6A63] mt-1">Heavy tees, lounge pants &amp; layers</p>
+              </div>
+              <span class="w-9 h-9 rounded-full bg-[#EDE7DC] group-hover:bg-[#141413] text-[#141413] group-hover:text-[#F5F1EA] flex items-center justify-center text-sm font-bold transition">
+                ↗
+              </span>
+            </div>
+          </div>
+        </article>
+      </div>
+    </div>
+  </section>
+  </main>
+
+  <!-- ======================================================================= -->
+  <!-- CATALOG / SHOP ALL PAGE VIEW (FILTERS + SORT + HOVER SWAP CARDS)        -->
+  <!-- ======================================================================= -->
+  <section id="catalogPageView" class="hidden w-full min-h-screen pt-24 sm:pt-32 pb-24 px-4 sm:px-8 bg-[#F5F1EA]">
+    <div class="max-w-6xl mx-auto">
+      <!-- Catalog Header -->
+      <div class="flex flex-col md:flex-row md:items-end justify-between gap-6 pb-8 border-b border-[#141413]/12">
+        <div>
+          <button
+            onclick="switchPage('home')"
+            class="inline-flex items-center gap-1.5 text-[11px] font-bold uppercase tracking-[0.2em] text-[#6E6A63] hover:text-[#141413] mb-3 transition cursor-pointer"
+          >
+            ← Back to 3D Rack
+          </button>
+          <h1 class="font-serifLux text-4xl sm:text-6xl font-bold text-[#141413]">
+            Full Collection
+          </h1>
+          <p class="text-xs sm:text-sm text-[#6E6A63] mt-2">
+            Hover any piece to inspect back tailoring &amp; fabric grain • Tap to add to bag.
+          </p>
+        </div>
+
+        <!-- Filter & Price Sort Controls -->
+        <div class="flex flex-col sm:flex-row sm:items-center gap-3">
+          <div id="catalogFilterTabs" class="flex flex-wrap items-center gap-1.5 p-1.5 rounded-full bg-[#EDE7DC] border border-[#141413]/12">
+            <!-- Populated by JS -->
+          </div>
+
+          <select
+            id="catalogSortSelect"
+            onchange="renderCatalogGrid()"
+            aria-label="Sort products by price"
+            class="px-4 py-2.5 rounded-full bg-[#EDE7DC] border border-[#141413]/15 text-xs font-bold text-[#141413] focus:outline-none cursor-pointer"
+          >
+            <option value="featured">Sort: Featured</option>
+            <option value="price-asc">Price: Low to High</option>
+            <option value="price-desc">Price: High to Low</option>
+          </select>
+        </div>
+      </div>
+
+      <!-- 3-4 Column Product Grid with Hover Swap -->
+      <div id="catalogProductsGrid" class="mt-10 grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-6">
+        <!-- Populated dynamically by renderCatalogGrid() -->
+      </div>
+    </div>
+  </section>
+
+  <!-- ======================================================================= -->
+  <!-- CHECKOUT PAGE VIEW (DELIVERY DETAILS + GOVERNORATE SHIPPING + PAYMENT)  -->
+  <!-- ======================================================================= -->
+  <section id="checkoutPageView" class="hidden w-full min-h-screen pt-24 sm:pt-32 pb-24 px-4 sm:px-8 bg-[#F5F1EA]">
+    <div class="max-w-5xl mx-auto">
+      <button
+        onclick="switchPage('home')"
+        class="inline-flex items-center gap-1.5 text-[11px] font-bold uppercase tracking-[0.2em] text-[#6E6A63] hover:text-[#141413] mb-4 transition cursor-pointer"
+      >
+        ← Continue Shopping
+      </button>
+      <h1 class="font-serifLux text-3xl sm:text-5xl font-bold text-[#141413] mb-8">
+        Checkout &amp; Delivery
+      </h1>
+
+      <div class="grid grid-cols-1 lg:grid-cols-12 gap-8 items-start">
+        <!-- Left: Shipping & Payment Form -->
+        <form id="checkoutForm" onsubmit="submitRealCheckout(event)" class="lg:col-span-7 space-y-6 rounded-3xl bg-[#EDE7DC]/60 border border-[#141413]/12 p-6 sm:p-8">
+          <div>
+            <span class="text-[10px] uppercase tracking-[0.22em] text-[#6E6A63] font-bold block">STEP 01</span>
+            <h2 class="font-serifLux text-2xl font-bold text-[#141413] mt-0.5">Shipping Information</h2>
+          </div>
+
+          <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
+            <div>
+              <label class="block text-[11px] font-bold uppercase tracking-wider text-[#6E6A63] mb-1.5">Full Name *</label>
+              <input
+                type="text"
+                id="chkFullName"
+                required
+                placeholder="e.g. Omar Mahmoud"
+                class="w-full px-4 py-3 rounded-xl bg-[#F5F1EA] border border-[#141413]/15 text-sm text-[#141413] focus:outline-none focus:border-[#141413]"
+              />
+            </div>
+
+            <div>
+              <label class="block text-[11px] font-bold uppercase tracking-wider text-[#6E6A63] mb-1.5">Mobile Number *</label>
+              <input
+                type="tel"
+                id="chkPhone"
+                required
+                placeholder="010XXXXXXXX"
+                class="w-full px-4 py-3 rounded-xl bg-[#F5F1EA] border border-[#141413]/15 text-sm text-[#141413] focus:outline-none focus:border-[#141413]"
+              />
+            </div>
+          </div>
+
+          <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
+            <div>
+              <label class="block text-[11px] font-bold uppercase tracking-wider text-[#6E6A63] mb-1.5">Governorate *</label>
+              <select
+                id="chkGovernorate"
+                onchange="updateCheckoutSummary()"
+                class="w-full px-4 py-3 rounded-xl bg-[#F5F1EA] border border-[#141413]/15 text-sm font-semibold text-[#141413] focus:outline-none focus:border-[#141413]"
+              >
+                <option value="5">Cairo &amp; Giza ($5 Express)</option>
+                <option value="7">Alexandria ($7 Shipping)</option>
+                <option value="8">Delta &amp; Canal Cities ($8 Shipping)</option>
+                <option value="10">Upper Egypt &amp; Red Sea ($10 Shipping)</option>
+              </select>
+            </div>
+
+            <div>
+              <label class="block text-[11px] font-bold uppercase tracking-wider text-[#6E6A63] mb-1.5">City / District *</label>
+              <input
+                type="text"
+                id="chkCity"
+                required
+                placeholder="e.g. Zamalek / Sheikh Zayed"
+                class="w-full px-4 py-3 rounded-xl bg-[#F5F1EA] border border-[#141413]/15 text-sm text-[#141413] focus:outline-none focus:border-[#141413]"
+              />
+            </div>
+          </div>
+
+          <div>
+            <label class="block text-[11px] font-bold uppercase tracking-wider text-[#6E6A63] mb-1.5">Street Address &amp; Building *</label>
+            <input
+              type="text"
+              id="chkAddress"
+              required
+              placeholder="Building number, street name, floor, apartment"
+              class="w-full px-4 py-3 rounded-xl bg-[#F5F1EA] border border-[#141413]/15 text-sm text-[#141413] focus:outline-none focus:border-[#141413]"
+            />
+          </div>
+
+          <div class="pt-4 border-t border-[#141413]/10">
+            <span class="text-[10px] uppercase tracking-[0.22em] text-[#6E6A63] font-bold block">STEP 02</span>
+            <h2 class="font-serifLux text-2xl font-bold text-[#141413] mt-0.5 mb-3">Payment Method</h2>
+
+            <div class="grid grid-cols-1 sm:grid-cols-3 gap-3">
+              <label class="cursor-pointer">
+                <input type="radio" name="paymentMethod" value="COD" checked class="peer sr-only" />
+                <div class="p-3.5 rounded-2xl bg-[#F5F1EA] border border-[#141413]/15 peer-checked:border-[#141413] peer-checked:bg-[#141413] peer-checked:text-[#F5F1EA] transition text-center">
+                  <span class="block text-xs font-bold">Cash on Delivery</span>
+                  <span class="block text-[10px] opacity-75 mt-0.5">Pay upon receipt (COD)</span>
+                </div>
+              </label>
+
+              <label class="cursor-pointer">
+                <input type="radio" name="paymentMethod" value="Card" class="peer sr-only" />
+                <div class="p-3.5 rounded-2xl bg-[#F5F1EA] border border-[#141413]/15 peer-checked:border-[#141413] peer-checked:bg-[#141413] peer-checked:text-[#F5F1EA] transition text-center">
+                  <span class="block text-xs font-bold">Visa / Mastercard</span>
+                  <span class="block text-[10px] opacity-75 mt-0.5">Instant secure card</span>
+                </div>
+              </label>
+
+              <label class="cursor-pointer">
+                <input type="radio" name="paymentMethod" value="Wallet" class="peer sr-only" />
+                <div class="p-3.5 rounded-2xl bg-[#F5F1EA] border border-[#141413]/15 peer-checked:border-[#141413] peer-checked:bg-[#141413] peer-checked:text-[#F5F1EA] transition text-center">
+                  <span class="block text-xs font-bold">Mobile Wallet</span>
+                  <span class="block text-[10px] opacity-75 mt-0.5">Vodafone / InstaPay</span>
+                </div>
+              </label>
+            </div>
+          </div>
+
+          <button
+            type="submit"
+            class="w-full py-4 rounded-2xl bg-[#141413] hover:bg-neutral-800 text-[#F5F1EA] font-bold text-sm tracking-wide shadow-lg transition cursor-pointer"
+          >
+            Confirm &amp; Place Order
+          </button>
+        </form>
+
+        <!-- Right: Order Summary -->
+        <div class="lg:col-span-5 rounded-3xl bg-[#EDE7DC]/75 border border-[#141413]/12 p-6 sm:p-8 space-y-5">
+          <h2 class="font-serifLux text-2xl font-bold text-[#141413]">Order Summary</h2>
+          <div id="checkoutItemsList" class="space-y-3 max-h-72 overflow-y-auto luxury-scroll pr-1"></div>
+
+          <!-- Promo Code Box -->
+          <div class="pt-3 border-t border-[#141413]/10">
+            <label class="block text-[10px] font-bold uppercase tracking-wider text-[#6E6A63] mb-1.5">Promo Code (Try: ATELIER10)</label>
+            <div class="flex gap-2">
+              <input
+                type="text"
+                id="promoCodeInput"
+                placeholder="ATELIER10"
+                class="flex-1 px-3.5 py-2.5 rounded-xl bg-[#F5F1EA] border border-[#141413]/15 text-xs font-bold uppercase text-[#141413] focus:outline-none focus:border-[#141413]"
+              />
+              <button
+                type="button"
+                onclick="applyPromoCode()"
+                class="px-4 py-2.5 rounded-xl bg-[#141413] hover:bg-neutral-800 text-[#F5F1EA] text-xs font-bold transition cursor-pointer"
+              >
+                Apply
+              </button>
+            </div>
+            <p id="promoStatusMsg" class="text-[11px] text-emerald-800 font-semibold mt-1 hidden"></p>
+          </div>
+
+          <div class="pt-4 border-t border-[#141413]/12 space-y-2.5 text-xs sm:text-sm">
+            <div class="flex justify-between text-[#6E6A63] font-semibold">
+              <span>Subtotal</span>
+              <span id="chkSubtotal" class="text-[#141413] font-bold tabular-nums">$0</span>
+            </div>
+            <div id="chkDiscountRow" class="hidden justify-between text-emerald-800 font-semibold">
+              <span>Promo Discount (10%)</span>
+              <span id="chkDiscountAmount" class="font-bold tabular-nums">-$0</span>
+            </div>
+            <div class="flex justify-between text-[#6E6A63] font-semibold">
+              <span>Shipping Fee</span>
+              <span id="chkShippingFee" class="text-[#141413] font-bold tabular-nums">$5</span>
+            </div>
+            <div class="flex justify-between text-base font-extrabold text-[#141413] pt-2.5 border-t border-[#141413]/12">
+              <span>Total</span>
+              <span id="chkGrandTotal" class="tabular-nums">$0</span>
+            </div>
+          </div>
+
+          <p class="text-[11px] text-[#6E6A63] leading-relaxed">
+            Complimentary shipping on orders over $250 • Includes 14-day size exchange guarantee.
+          </p>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- ======================================================================= -->
+  <!-- SECTION 4: MINIMAL LUXURY FOOTER (EXCHANGE POLICY + CONTACT + SOCIALS)  -->
+  <!-- ======================================================================= -->
+  <footer id="footerSection" class="w-full py-16 sm:py-20 px-4 sm:px-8 border-t border-[#141413]/12 bg-[#F5F1EA]">
+    <div class="max-w-6xl mx-auto">
+      <!-- Service Guarantees & Egypt Exchange Policy Row -->
+      <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-8 pb-12 border-b border-[#141413]/10">
+        <div>
+          <span class="text-[10px] uppercase tracking-[0.22em] text-[#6E6A63] font-bold block">EXCHANGE &amp; RETURN POLICY</span>
+          <p class="text-sm font-bold text-[#141413] mt-1.5">14-Day Free Size Exchange</p>
+          <p class="text-xs text-[#6E6A63] mt-1 leading-relaxed">
+            Inspect your piece upon delivery with the courier. Unworn items with original tags can be exchanged or refunded within 14 days.
+          </p>
+        </div>
+        <div>
+          <span class="text-[10px] uppercase tracking-[0.22em] text-[#6E6A63] font-bold block">CLIENT CONCIERGE &amp; CONTACT</span>
+          <p class="text-sm font-bold text-[#141413] mt-1.5">Cairo Studio • Daily 10 AM – 10 PM</p>
+          <p class="text-xs text-[#6E6A63] mt-1 leading-relaxed">
+            WhatsApp: +20 100 555 0194<br />
+            Email: concierge@atelierwardrobe.com
+          </p>
+        </div>
+        <div>
+          <span class="text-[10px] uppercase tracking-[0.22em] text-[#6E6A63] font-bold block">FOLLOW THE ATELIER</span>
+          <p class="text-sm font-bold text-[#141413] mt-1.5">Seasonal Drops &amp; Lookbooks</p>
+          <div class="flex flex-wrap items-center gap-2 sm:gap-3 mt-2.5">
+            <a href="#footerSection" onclick="showToast('Instagram: @atelierwardrobe.eg')" class="px-3 py-1.5 rounded-full bg-[#EDE7DC] hover:bg-[#141413] text-[#141413] hover:text-[#F5F1EA] text-xs font-bold transition">Instagram</a>
+            <a href="#footerSection" onclick="showToast('TikTok: @atelierwardrobe')" class="px-3 py-1.5 rounded-full bg-[#EDE7DC] hover:bg-[#141413] text-[#141413] hover:text-[#F5F1EA] text-xs font-bold transition">TikTok</a>
+            <a href="#footerSection" onclick="showToast('Pinterest: Atelier Wardrobe')" class="px-3 py-1.5 rounded-full bg-[#EDE7DC] hover:bg-[#141413] text-[#141413] hover:text-[#F5F1EA] text-xs font-bold transition">Pinterest</a>
+          </div>
+        </div>
+      </div>
+
+      <!-- Bottom Brand & Links Row -->
+      <div class="pt-10 flex flex-col sm:flex-row items-start sm:items-center justify-between gap-6">
+        <div>
+          <span class="font-serifLux italic text-2xl font-bold tracking-[0.14em] text-[#141413]">
+            ATELIER WARDROBE
+          </span>
+          <p class="text-xs text-[#6E6A63] mt-1.5">
+            Autumn / Winter Collection • Crafted for tactile permanence.
+          </p>
+        </div>
+
+        <div class="flex flex-wrap items-center gap-6 text-xs font-semibold text-[#6E6A63]">
+          <button onclick="switchPage('home'); scrollToRackAndReset();" class="hover:text-[#141413] transition cursor-pointer">Rack</button>
+          <button onclick="switchPage('catalog', 'All')" class="hover:text-[#141413] transition cursor-pointer">Shop All</button>
+          <a href="#craftSection" onclick="switchPage('home')" class="hover:text-[#141413] transition">Fabric Craft</a>
+          <button onclick="openSizeGuide()" class="hover:text-[#141413] transition cursor-pointer">Size Guide</button>
+        </div>
+      </div>
+    </div>
+  </footer>
+
+  <script src="js/catalog.js"></script>
+  <script src="js/cart-checkout.js"></script>
+  <script src="js/rack3d.js"></script>
+  <script src="js/app.js"></script>
+</body>
+</html>

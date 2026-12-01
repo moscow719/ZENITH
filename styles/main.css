@@ -1,0 +1,110 @@
+    * {
+      box-sizing: border-box;
+      -webkit-tap-highlight-color: transparent;
+    }
+
+    html, body {
+      margin: 0;
+      padding: 0;
+      width: 100%;
+      min-height: 100%;
+      background-color: #F5F1EA;
+      color: #141413;
+      font-family: 'Plus Jakarta Sans', sans-serif;
+      overflow-x: hidden;
+      scroll-behavior: smooth;
+      user-select: none;
+    }
+
+    #threeCanvas {
+      display: block;
+      width: 100%;
+      height: 100%;
+      touch-action: none;
+    }
+
+    #rackSection {
+      height: 100vh;
+      height: 100svh;
+      min-height: 560px;
+    }
+
+    /* Smooth glass/luxury panel animations */
+    .inspect-panel {
+      transition: transform 0.52s cubic-bezier(0.22, 1, 0.36, 1), opacity 0.4s ease;
+    }
+
+    .drawer-backdrop {
+      transition: opacity 0.36s cubic-bezier(0.22, 1, 0.36, 1);
+    }
+
+    .drawer-slide {
+      transition: transform 0.48s cubic-bezier(0.22, 1, 0.36, 1);
+    }
+
+    /* Custom subtle scrollbar */
+    .luxury-scroll::-webkit-scrollbar {
+      width: 5px;
+    }
+    .luxury-scroll::-webkit-scrollbar-track {
+      background: transparent;
+    }
+    .luxury-scroll::-webkit-scrollbar-thumb {
+      background: rgba(20, 20, 19, 0.18);
+      border-radius: 9999px;
+    }
+
+    /* Subtle hover zoom for editorial collection cards */
+    .editorial-card-media {
+      transition: transform 0.7s cubic-bezier(0.22, 1, 0.36, 1);
+    }
+    .editorial-card:hover .editorial-card-media {
+      transform: scale(1.04);
+    }
+
+    /* Catalog Hover Swap transition */
+    .swap-front, .swap-back {
+      transition: opacity 0.45s cubic-bezier(0.22, 1, 0.36, 1), transform 0.55s cubic-bezier(0.22, 1, 0.36, 1);
+    }
+    .catalog-card:hover .swap-front,
+    .catalog-card.is-swapped .swap-front {
+      opacity: 0;
+      transform: scale(0.98);
+    }
+    .catalog-card:hover .swap-back,
+    .catalog-card.is-swapped .swap-back {
+      opacity: 1;
+      transform: scale(1);
+    }
+
+    .catalog-image-fallback {
+      background: linear-gradient(135deg, #EDE7DC, #DDD4C3);
+    }
+
+    @media (max-width: 420px) {
+      #topBarContent {
+        gap: 0.35rem;
+        padding-left: 0.5rem;
+        padding-right: 0.5rem;
+      }
+
+      #brandResetBtn span {
+        font-size: 0.8rem;
+        letter-spacing: 0.08em;
+      }
+
+      #topNav {
+        gap: 0.55rem;
+        padding: 0.45rem 0.65rem;
+        font-size: 10px;
+      }
+
+      #cartButton {
+        gap: 0.35rem;
+        padding: 0.5rem 0.6rem;
+      }
+
+      #cartButton > span:nth-of-type(1) {
+        display: none;
+      }
+    }

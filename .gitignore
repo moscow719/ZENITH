@@ -1,0 +1,8 @@
+node_modules
+.env
+.env.*
+dist
+build
+
+# Keep safe environment templates in the repository.
+!.env.example

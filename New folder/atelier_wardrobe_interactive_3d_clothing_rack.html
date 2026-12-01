@@ -1,0 +1,1398 @@
+<!DOCTYPE html>
+<html lang="en" dir="ltr">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <title>ATELIER WARDROBE — Interactive 3D Clothing Rack</title>
+  <!-- Tailwind CSS -->
+  <script src="https://cdn.tailwindcss.com"></script>
+  <!-- Google Fonts -->
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:ital,wght@0,500;0,600;0,700;1,500;1,600&family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet" />
+  <!-- Three.js r128 -->
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
+
+  <script>
+    tailwind.config = {
+      theme: {
+        extend: {
+          fontFamily: {
+            serifLux: ['Cormorant Garamond', 'Georgia', 'serif'],
+            sansLux: ['Plus Jakarta Sans', '-apple-system', 'BlinkMacSystemFont', 'sans-serif'],
+          },
+          colors: {
+            atelierBg: '#F5F1EA',
+            atelierSurface: '#EDE7DC',
+            atelierInk: '#141413',
+            atelierMuted: '#6E6A63',
+          },
+        },
+      },
+    };
+  </script>
+
+  <style>
+    * {
+      box-sizing: border-box;
+      -webkit-tap-highlight-color: transparent;
+    }
+
+    html, body {
+      margin: 0;
+      padding: 0;
+      width: 100%;
+      height: 100%;
+      background-color: #F5F1EA;
+      color: #141413;
+      font-family: 'Plus Jakarta Sans', sans-serif;
+      overflow: hidden;
+      user-select: none;
+    }
+
+    #threeCanvas {
+      display: block;
+      width: 100%;
+      height: 100%;
+      touch-action: none;
+    }
+
+    /* Smooth glass/luxury panel animations */
+    .inspect-panel {
+      transition: transform 0.52s cubic-bezier(0.22, 1, 0.36, 1), opacity 0.4s ease;
+    }
+
+    .drawer-backdrop {
+      transition: opacity 0.36s cubic-bezier(0.22, 1, 0.36, 1);
+    }
+
+    .drawer-slide {
+      transition: transform 0.48s cubic-bezier(0.22, 1, 0.36, 1);
+    }
+
+    /* Custom subtle scrollbar */
+    .luxury-scroll::-webkit-scrollbar {
+      width: 5px;
+    }
+    .luxury-scroll::-webkit-scrollbar-track {
+      background: transparent;
+    }
+    .luxury-scroll::-webkit-scrollbar-thumb {
+      background: rgba(20, 20, 19, 0.18);
+      border-radius: 9999px;
+    }
+  </style>
+</head>
+<body class="bg-[#F5F1EA] text-[#141413] antialiased">
+
+  <!-- Main Full-Viewport 3D Stage -->
+  <div id="appShell" class="relative w-screen h-screen overflow-hidden bg-[#F5F1EA]">
+
+    <!-- Three.js Canvas -->
+    <canvas id="threeCanvas"></canvas>
+
+    <!-- Minimalist Top Navigation Bar -->
+    <header class="fixed top-0 inset-x-0 z-30 pointer-events-none">
+      <div class="max-w-7xl mx-auto px-4 sm:px-8 h-16 sm:h-20 flex items-center justify-between">
+        <!-- Brand Mark -->
+        <button
+          id="brandResetBtn"
+          onclick="returnToRack()"
+          class="pointer-events-auto text-left group cursor-pointer focus:outline-none"
+          title="Return to Rack"
+        >
+          <span class="font-serifLux italic text-xl sm:text-2xl font-bold tracking-[0.14em] text-[#141413] group-hover:opacity-75 transition">
+            ATELIER WARDROBE
+          </span>
+        </button>
+
+        <!-- Minimal Status / Cart Button -->
+        <div class="pointer-events-auto flex items-center gap-2.5">
+          <button
+            id="cartButton"
+            onclick="openCartDrawer()"
+            class="flex items-center gap-2.5 px-4 py-2 rounded-full bg-[#F5F1EA]/90 hover:bg-[#141413] text-[#141413] hover:text-[#F5F1EA] border border-[#141413]/15 shadow-xs backdrop-blur-md transition-all duration-300 cursor-pointer"
+          >
+            <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="1.75" viewBox="0 0 24 24">
+              <path stroke-linecap="round" stroke-linejoin="round" d="M15.75 10.5V6a3.75 3.75 0 10-7.5 0v4.5m11.356-1.993l1.263 12c.07.665-.45 1.243-1.119 1.243H4.25a1.125 1.125 0 01-1.12-1.243l1.264-12A1.125 1.125 0 015.513 7.5h12.974c.576 0 1.059.435 1.119 1.007z" />
+            </svg>
+            <span class="text-xs font-semibold tracking-wide">Bag</span>
+            <span
+              id="cartBadgeCount"
+              class="text-[11px] font-bold w-5 h-5 rounded-full bg-[#141413] text-[#F5F1EA] flex items-center justify-center transition"
+            >
+              0
+            </span>
+          </button>
+        </div>
+      </div>
+    </header>
+
+    <!-- Rack Mode Subtle Header Caption -->
+    <div
+      id="rackCaptionBar"
+      class="fixed top-20 sm:top-24 inset-x-0 z-20 pointer-events-none flex flex-col items-center px-4 text-center transition-all duration-500"
+    >
+      <p class="text-[10px] sm:text-[11px] uppercase tracking-[0.28em] text-[#6E6A63] font-semibold">
+        AUTUMN / WINTER • 3D RACK COLLECTION
+      </p>
+      <p class="mt-1 text-xs sm:text-sm text-[#141413]/80 font-medium">
+        Click any sweatshirt on the rack to inspect in 360°
+      </p>
+    </div>
+
+    <!-- Rack Mode Floating Pill Strip (Quick Piece Selector) -->
+    <div
+      id="rackQuickPills"
+      class="fixed bottom-5 sm:bottom-7 inset-x-0 z-20 pointer-events-none flex justify-center px-3 transition-all duration-500"
+    >
+      <div class="pointer-events-auto flex items-center gap-1.5 sm:gap-2 p-1.5 rounded-full bg-[#EDE7DC]/90 border border-[#141413]/12 backdrop-blur-md shadow-md max-w-full overflow-x-auto">
+        <div id="rackPillsContainer" class="flex items-center gap-1 sm:gap-1.5"></div>
+      </div>
+    </div>
+
+    <!-- Inspect Mode Top-Right Close (X) Button & 360° Hint -->
+    <div
+      id="inspectTopBar"
+      class="fixed top-20 sm:top-24 inset-x-0 z-30 pointer-events-none opacity-0 -translate-y-3 transition-all duration-400"
+    >
+      <div class="max-w-5xl mx-auto px-4 sm:px-8 flex items-center justify-between">
+        <div class="inline-flex items-center gap-2 px-3.5 py-1.5 rounded-full bg-[#EDE7DC]/90 border border-[#141413]/12 backdrop-blur-md text-[11px] font-medium text-[#141413]/75">
+          <svg class="w-3.5 h-3.5 opacity-75" fill="none" stroke="currentColor" stroke-width="1.8" viewBox="0 0 24 24">
+            <path stroke-linecap="round" stroke-linejoin="round" d="M21 12a9 9 0 11-18 0 9 9 0 0118 0z" />
+            <path stroke-linecap="round" stroke-linejoin="round" d="M3.6 9h16.8M3.6 15h16.8" />
+          </svg>
+          <span id="zoomHintText" class="hidden sm:inline">Drag 360° • Scroll to zoom</span>
+          <span class="sm:hidden">Drag 360° • Pinch to zoom</span>
+        </div>
+
+        <button
+          id="closeInspectBtn"
+          onclick="returnToRack()"
+          aria-label="Close 3D inspection and return to rack"
+          class="pointer-events-auto w-10 h-10 sm:w-11 sm:h-11 rounded-full bg-[#141413] hover:bg-neutral-800 text-[#F5F1EA] shadow-lg flex items-center justify-center transition-transform duration-200 hover:scale-105 active:scale-95 cursor-pointer"
+        >
+          <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+            <path stroke-linecap="round" stroke-linejoin="round" d="M6 18L18 6M6 6l12 12" />
+          </svg>
+        </button>
+      </div>
+    </div>
+
+    <!-- Inspect Mode Bottom Controls Card (Under the 3D View) -->
+    <div
+      id="inspectBottomCard"
+      class="inspect-panel fixed bottom-3 sm:bottom-6 inset-x-0 z-30 pointer-events-none translate-y-full opacity-0 px-3 sm:px-6"
+    >
+      <div class="pointer-events-auto max-w-xl mx-auto rounded-3xl bg-[#F5F1EA]/95 border border-[#141413]/15 shadow-2xl shadow-black/15 backdrop-blur-xl p-4 sm:p-6">
+        <!-- Title & Price Row -->
+        <div class="flex items-start justify-between gap-4 pb-3.5 border-b border-[#141413]/10">
+          <div>
+            <span id="inspectSku" class="text-[10px] uppercase tracking-[0.22em] text-[#6E6A63] font-semibold block">
+              AW-01
+            </span>
+            <h2 id="inspectTitle" class="font-serifLux text-xl sm:text-2xl font-bold text-[#141413] leading-tight mt-0.5">
+              Heavyweight Boxy Sweatshirt
+            </h2>
+          </div>
+          <div class="text-right shrink-0">
+            <span id="inspectPrice" class="text-lg sm:text-xl font-extrabold text-[#141413] tabular-nums">
+              $145
+            </span>
+          </div>
+        </div>
+
+        <!-- Size & Color Selectors Row -->
+        <div class="mt-3.5 grid grid-cols-1 sm:grid-cols-2 gap-3.5 sm:gap-5 items-center">
+          <!-- Sizes: M, L, XL, XXL -->
+          <div>
+            <div class="flex items-center justify-between mb-1.5">
+              <span class="text-[11px] font-bold uppercase tracking-wider text-[#6E6A63]">Size</span>
+              <span id="selectedSizeLabel" class="text-[11px] font-bold text-[#141413]">M</span>
+            </div>
+            <div id="sizeButtonsGroup" class="grid grid-cols-4 gap-1.5">
+              <!-- Populated dynamically with M, L, XL, XXL -->
+            </div>
+          </div>
+
+          <!-- Colors -->
+          <div>
+            <div class="flex items-center justify-between mb-1.5">
+              <span class="text-[11px] font-bold uppercase tracking-wider text-[#6E6A63]">Color</span>
+              <span id="selectedColorLabel" class="text-[11px] font-semibold text-[#141413] truncate max-w-[120px]">Oatmeal</span>
+            </div>
+            <div id="colorButtonsGroup" class="flex items-center gap-2.5">
+              <!-- Populated dynamically -->
+            </div>
+          </div>
+        </div>
+
+        <!-- Big Black Add to Cart Button -->
+        <div class="mt-4">
+          <button
+            id="addToCartBtn"
+            onclick="handleAddToCart()"
+            class="w-full py-3.5 sm:py-4 px-6 rounded-2xl bg-[#141413] hover:bg-neutral-800 active:scale-[0.99] text-[#F5F1EA] font-bold text-sm sm:text-base tracking-wide shadow-lg transition-all duration-200 flex items-center justify-center gap-2.5 cursor-pointer"
+          >
+            <svg class="w-4 h-4 sm:w-5 sm:h-5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+              <path stroke-linecap="round" stroke-linejoin="round" d="M15.75 10.5V6a3.75 3.75 0 10-7.5 0v4.5m11.356-1.993l1.263 12c.07.665-.45 1.243-1.119 1.243H4.25a1.125 1.125 0 01-1.12-1.243l1.264-12A1.125 1.125 0 015.513 7.5h12.974c.576 0 1.059.435 1.119 1.007z" />
+            </svg>
+            <span id="addToCartLabel">Add to Cart</span>
+            <span class="opacity-45">•</span>
+            <span id="addToCartPrice" class="tabular-nums">$145</span>
+          </button>
+        </div>
+      </div>
+    </div>
+
+    <!-- Shopping Bag Slide-Over Drawer -->
+    <div id="cartDrawer" class="fixed inset-0 z-50 hidden">
+      <div
+        id="cartBackdrop"
+        onclick="closeCartDrawer()"
+        class="drawer-backdrop fixed inset-0 bg-black/35 backdrop-blur-xs opacity-0"
+      ></div>
+      <aside
+        id="cartPanel"
+        class="drawer-slide fixed top-0 right-0 h-full w-full max-w-md bg-[#F5F1EA] border-l border-[#141413]/15 shadow-2xl flex flex-col justify-between translate-x-full z-10"
+      >
+        <div class="p-6 border-b border-[#141413]/10 flex items-center justify-between">
+          <div>
+            <span class="text-[10px] uppercase tracking-[0.22em] text-[#6E6A63] font-semibold block">ATELIER WARDROBE</span>
+            <h3 class="font-serifLux text-2xl font-bold text-[#141413]">Shopping Bag</h3>
+          </div>
+          <button
+            onclick="closeCartDrawer()"
+            aria-label="Close bag"
+            class="w-9 h-9 rounded-full bg-[#EDE7DC] hover:bg-[#141413] text-[#141413] hover:text-[#F5F1EA] flex items-center justify-center transition cursor-pointer"
+          >
+            ✕
+          </button>
+        </div>
+
+        <div id="cartItemsContainer" class="luxury-scroll flex-1 overflow-y-auto p-6 space-y-3"></div>
+
+        <div class="p-6 bg-[#EDE7DC]/75 border-t border-[#141413]/10 space-y-4">
+          <div class="flex items-center justify-between text-sm">
+            <span class="text-[#6E6A63] font-semibold">Subtotal</span>
+            <span id="cartSubtotal" class="text-lg font-extrabold text-[#141413] tabular-nums">$0</span>
+          </div>
+          <button
+            onclick="checkoutOrder()"
+            class="w-full py-3.5 rounded-2xl bg-[#141413] hover:bg-neutral-800 text-[#F5F1EA] font-bold text-sm tracking-wide transition cursor-pointer"
+          >
+            Checkout
+          </button>
+        </div>
+      </aside>
+    </div>
+
+    <!-- Subtle Notification Pill -->
+    <div
+      id="toastBanner"
+      class="fixed top-20 left-1/2 -translate-x-1/2 z-50 px-5 py-2.5 rounded-full bg-[#141413] text-[#F5F1EA] text-xs font-semibold shadow-xl opacity-0 -translate-y-4 pointer-events-none transition-all duration-300"
+    >
+      <span id="toastMessage">Added to bag</span>
+    </div>
+  </div>
+
+  <script>
+    // =========================================================================
+    // 1. SWEATSHIRT CATALOG DATA (5 Sweatshirts on the Rack)
+    // =========================================================================
+    const SIZES = ['M', 'L', 'XL', 'XXL'];
+
+    const sweatshirts = [
+      {
+        id: 'sw-1',
+        sku: 'AW • 01',
+        name: 'Warm Oatmeal Crewneck',
+        shortLabel: 'Oatmeal',
+        price: 135,
+        chestEmblem: 'ATELIER',
+        backEmblem: 'WARDROBE • 01',
+        defaultColorIndex: 0,
+        colors: [
+          { name: 'Warm Oatmeal', hex: '#DDD4C3' },
+          { name: 'Obsidian Black', hex: '#1B1B1D' },
+          { name: 'Forest Moss', hex: '#2B3E32' },
+          { name: 'Slate Mist', hex: '#8894A0' }
+        ]
+      },
+      {
+        id: 'sw-2',
+        sku: 'AW • 02',
+        name: 'Obsidian Heavy Fleece',
+        shortLabel: 'Obsidian',
+        price: 145,
+        chestEmblem: 'AW-94',
+        backEmblem: 'HEAVY FLEECE',
+        defaultColorIndex: 0,
+        colors: [
+          { name: 'Obsidian Black', hex: '#1B1B1D' },
+          { name: 'Warm Oatmeal', hex: '#DDD4C3' },
+          { name: 'Burgundy Wine', hex: '#5A252E' },
+          { name: 'Sandstone', hex: '#C6B79E' }
+        ]
+      },
+      {
+        id: 'sw-3',
+        sku: 'AW • 03',
+        name: 'Forest Pine Pullover',
+        shortLabel: 'Forest',
+        price: 150,
+        chestEmblem: 'STUDIO',
+        backEmblem: 'PINE EDITION',
+        defaultColorIndex: 0,
+        colors: [
+          { name: 'Forest Moss', hex: '#2B3E32' },
+          { name: 'Charcoal Ash', hex: '#4B4D50' },
+          { name: 'Warm Oatmeal', hex: '#DDD4C3' },
+          { name: 'Deep Navy', hex: '#1F2A3C' }
+        ]
+      },
+      {
+        id: 'sw-4',
+        sku: 'AW • 04',
+        name: 'Sandstone Loopback Sweat',
+        shortLabel: 'Sandstone',
+        price: 140,
+        chestEmblem: 'NORDIC',
+        backEmblem: '460 GSM KNIT',
+        defaultColorIndex: 0,
+        colors: [
+          { name: 'Sandstone', hex: '#C6B79E' },
+          { name: 'Obsidian Black', hex: '#1B1B1D' },
+          { name: 'Dusty Rose', hex: '#B48D8E' },
+          { name: 'Olive Drab', hex: '#565D47' }
+        ]
+      },
+      {
+        id: 'sw-5',
+        sku: 'AW • 05',
+        name: 'Midnight Navy Sweatshirt',
+        shortLabel: 'Midnight',
+        price: 155,
+        chestEmblem: 'ARCHIVE',
+        backEmblem: 'ATELIER NO.5',
+        defaultColorIndex: 0,
+        colors: [
+          { name: 'Deep Navy', hex: '#1F2A3C' },
+          { name: 'Warm Oatmeal', hex: '#DDD4C3' },
+          { name: 'Charcoal Ash', hex: '#4B4D50' },
+          { name: 'Espresso', hex: '#3B2B23' }
+        ]
+      }
+    ];
+
+    // =========================================================================
+    // 2. APPLICATION STATE
+    // =========================================================================
+    const state = {
+      mode: 'rack', // 'rack' | 'inspect'
+      selectedSweatshirtIdx: 0,
+      selectedSize: 'M',
+      selectedColorIdx: 0,
+      hoveredSweatshirtIdx: null,
+      cart: [],
+      // 3D rotation & zoom in inspect mode
+      inspectRotX: 0.06,
+      inspectRotY: 0,
+      inspectVelX: 0,
+      inspectVelY: 0,
+      inspectZoom: 1.0, // 0.65 to 1.85
+      targetInspectZoom: 1.0,
+      isDragging: false,
+      dragMoved: false,
+      lastPointerX: 0,
+      lastPointerY: 0,
+      pointerDownPos: { x: 0, y: 0 },
+      isPinching: false,
+      pinchStartDist: 0,
+      pinchStartZoom: 1.0
+    };
+
+    // =========================================================================
+    // 3. PROCEDURAL REALISTIC FABRIC TEXTURE GENERATOR (Knit / Cotton Weave)
+    // =========================================================================
+    function createFabricTextures(hexColor, chestText, backText) {
+      const size = 512;
+
+      // Color diffuse canvas with subtle knit grain + front/back luxury embroidery
+      const colorCanvas = document.createElement('canvas');
+      colorCanvas.width = size;
+      colorCanvas.height = size;
+      const ctx = colorCanvas.getContext('2d');
+
+      ctx.fillStyle = hexColor;
+      ctx.fillRect(0, 0, size, size);
+
+      // Determine contrast ink based on luminance
+      const cleanHex = hexColor.replace('#', '');
+      const r = parseInt(cleanHex.substring(0, 2), 16);
+      const g = parseInt(cleanHex.substring(2, 4), 16);
+      const b = parseInt(cleanHex.substring(4, 6), 16);
+      const luminance = (0.299 * r + 0.587 * g + 0.114 * b) / 255;
+      const inkColor = luminance > 0.55 ? 'rgba(20, 20, 19, 0.78)' : 'rgba(245, 241, 234, 0.85)';
+      const stitchLight = luminance > 0.55 ? 'rgba(255, 255, 255, 0.22)' : 'rgba(255, 255, 255, 0.07)';
+      const stitchDark = luminance > 0.55 ? 'rgba(20, 20, 19, 0.08)' : 'rgba(0, 0, 0, 0.22)';
+
+      // Fine knit loop grid across the texture
+      const step = 8;
+      for (let y = 0; y < size; y += step) {
+        for (let x = 0; x < size; x += step) {
+          const offset = (y / step) % 2 === 0 ? 0 : step * 0.5;
+          ctx.fillStyle = stitchDark;
+          ctx.fillRect(x + offset, y + 1, step * 0.55, 2);
+          ctx.fillStyle = stitchLight;
+          ctx.fillRect(x + offset, y + step * 0.5, step * 0.55, 1.5);
+        }
+      }
+
+      // Subtle minimal chest print (placed cleanly on upper-front UV region)
+      if (chestText) {
+        ctx.save();
+        ctx.fillStyle = inkColor;
+        ctx.font = '800 22px "Plus Jakarta Sans", sans-serif';
+        ctx.textAlign = 'center';
+        ctx.fillText(chestText, size * 0.5, size * 0.36);
+        ctx.restore();
+      }
+
+      // Subtle back print (on opposite side of UV mapping)
+      if (backText) {
+        ctx.save();
+        ctx.fillStyle = inkColor;
+        ctx.font = '700 16px "Plus Jakarta Sans", sans-serif';
+        ctx.textAlign = 'center';
+        ctx.fillText(backText, size * 0.5, size * 0.78);
+        ctx.restore();
+      }
+
+      // Bump / micro-relief canvas for realistic cotton fleece depth
+      const bumpCanvas = document.createElement('canvas');
+      bumpCanvas.width = size;
+      bumpCanvas.height = size;
+      const bCtx = bumpCanvas.getContext('2d');
+      bCtx.fillStyle = '#808080';
+      bCtx.fillRect(0, 0, size, size);
+
+      for (let y = 0; y < size; y += step) {
+        for (let x = 0; x < size; x += step) {
+          const offset = (y / step) % 2 === 0 ? 0 : step * 0.5;
+          bCtx.fillStyle = '#A8A8A8';
+          bCtx.beginPath();
+          bCtx.ellipse(x + offset + step * 0.25, y + step * 0.45, step * 0.34, step * 0.22, 0, 0, Math.PI * 2);
+          bCtx.fill();
+
+          bCtx.fillStyle = '#585858';
+          bCtx.fillRect(x + offset, y + step * 0.75, step * 0.7, 1.5);
+        }
+      }
+
+      const map = new THREE.CanvasTexture(colorCanvas);
+      map.wrapS = THREE.RepeatWrapping;
+      map.wrapT = THREE.RepeatWrapping;
+      map.anisotropy = 4;
+
+      const bumpMap = new THREE.CanvasTexture(bumpCanvas);
+      bumpMap.wrapS = THREE.RepeatWrapping;
+      bumpMap.wrapT = THREE.RepeatWrapping;
+      bumpMap.repeat.set(3, 3);
+      bumpMap.anisotropy = 4;
+
+      return { map, bumpMap };
+    }
+
+    // =========================================================================
+    // 4. THREE.JS SCENE SETUP (Rack + 5 3D Sweatshirts on Hangers)
+    // =========================================================================
+    const canvas = document.getElementById('threeCanvas');
+    const renderer = new THREE.WebGLRenderer({
+      canvas,
+      antialias: true,
+      alpha: false,
+      powerPreference: 'high-performance'
+    });
+    renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 2));
+    renderer.setSize(window.innerWidth, window.innerHeight);
+    renderer.shadowMap.enabled = true;
+    renderer.shadowMap.type = THREE.PCFSoftShadowMap;
+    renderer.toneMapping = THREE.ACESFilmicToneMapping;
+    renderer.toneMappingExposure = 1.05;
+
+    const scene = new THREE.Scene();
+    scene.background = new THREE.Color('#F5F1EA');
+
+    const camera = new THREE.PerspectiveCamera(
+      38,
+      window.innerWidth / window.innerHeight,
+      0.1,
+      100
+    );
+    camera.position.set(0, 0.35, 7.6);
+    camera.lookAt(0, 0.15, 0);
+
+    // Studio Lighting (Soft warm luxury gallery illumination)
+    const ambientLight = new THREE.AmbientLight('#FFFDF9', 0.85);
+    scene.add(ambientLight);
+
+    const keyLight = new THREE.DirectionalLight('#FFF8EC', 1.15);
+    keyLight.position.set(3.5, 5.5, 5.5);
+    keyLight.castShadow = true;
+    keyLight.shadow.mapSize.width = 1024;
+    keyLight.shadow.mapSize.height = 1024;
+    keyLight.shadow.camera.near = 0.5;
+    keyLight.shadow.camera.far = 20;
+    const d = 5;
+    keyLight.shadow.camera.left = -d;
+    keyLight.shadow.camera.right = d;
+    keyLight.shadow.camera.top = d;
+    keyLight.shadow.camera.bottom = -d;
+    keyLight.shadow.bias = -0.0005;
+    scene.add(keyLight);
+
+    const rimLight = new THREE.DirectionalLight('#EAE4D7', 0.55);
+    rimLight.position.set(-4, 2.5, -3);
+    scene.add(rimLight);
+
+    // Horizontal Metal Clothing Rack Group
+    const rackGroup = new THREE.Group();
+    scene.add(rackGroup);
+
+    const metalMaterial = new THREE.MeshStandardMaterial({
+      color: '#232322',
+      metalness: 0.82,
+      roughness: 0.28
+    });
+
+    const brushedSteelMaterial = new THREE.MeshStandardMaterial({
+      color: '#9C988F',
+      metalness: 0.88,
+      roughness: 0.22
+    });
+
+    const RACK_Y = 1.55;
+    const RACK_LENGTH = 6.8;
+
+    // Horizontal top bar
+    const barGeo = new THREE.CylinderGeometry(0.036, 0.036, RACK_LENGTH, 32);
+    barGeo.rotateZ(Math.PI / 2);
+    const barMesh = new THREE.Mesh(barGeo, brushedSteelMaterial);
+    barMesh.position.set(0, RACK_Y, 0);
+    barMesh.castShadow = true;
+    rackGroup.add(barMesh);
+
+    // End caps on the horizontal rod
+    const capGeo = new THREE.SphereGeometry(0.052, 20, 20);
+    const leftCap = new THREE.Mesh(capGeo, metalMaterial);
+    leftCap.position.set(-RACK_LENGTH / 2, RACK_Y, 0);
+    const rightCap = new THREE.Mesh(capGeo, metalMaterial);
+    rightCap.position.set(RACK_LENGTH / 2, RACK_Y, 0);
+    rackGroup.add(leftCap, rightCap);
+
+    // Side vertical stanchions & subtle floor base
+    const postHeight = 3.6;
+    const postGeo = new THREE.CylinderGeometry(0.032, 0.032, postHeight, 24);
+    const leftPost = new THREE.Mesh(postGeo, metalMaterial);
+    leftPost.position.set(-RACK_LENGTH / 2 + 0.15, RACK_Y - postHeight / 2 + 0.03, -0.05);
+    leftPost.castShadow = true;
+
+    const rightPost = new THREE.Mesh(postGeo, metalMaterial);
+    rightPost.position.set(RACK_LENGTH / 2 - 0.15, RACK_Y - postHeight / 2 + 0.03, -0.05);
+    rightPost.castShadow = true;
+
+    const footGeo = new THREE.BoxGeometry(0.75, 0.04, 0.55);
+    const footMesh = new THREE.Mesh(footGeo, metalMaterial);
+    footMesh.position.set(0, RACK_Y - postHeight + 0.03, -0.05);
+    rackGroup.add(leftPost, rightPost);
+
+    // Invisible shadow catcher plane behind/below
+    const shadowPlaneGeo = new THREE.PlaneGeometry(14, 10);
+    const shadowPlaneMat = new THREE.ShadowMaterial({ opacity: 0.08 });
+    const shadowPlane = new THREE.Mesh(shadowPlaneGeo, shadowPlaneMat);
+    shadowPlane.position.set(0, -0.4, -0.35);
+    shadowPlane.receiveShadow = true;
+    scene.add(shadowPlane);
+
+    // Build 3D Hanger + Sweatshirt Mesh Assembly
+    function createSweatshirtAssembly(item, index) {
+      const root = new THREE.Group();
+      root.userData = { sweatshirtIndex: index };
+
+      // Pivot at the hook top resting on the rack rail
+      const pivot = new THREE.Group();
+      pivot.position.set(0, RACK_Y, 0);
+      root.add(pivot);
+
+      // Rotatable 3D garment group (for 360 inspection)
+      const garmentSpinGroup = new THREE.Group();
+      pivot.add(garmentSpinGroup);
+
+      // Hanger Hook (curved wire hook over the rail)
+      const hookCurve = new THREE.CatmullRomCurve3([
+        new THREE.Vector3(0, 0.035, 0.045),
+        new THREE.Vector3(0, 0.11, 0.02),
+        new THREE.Vector3(0.05, 0.15, -0.02),
+        new THREE.Vector3(0, 0.19, -0.04),
+        new THREE.Vector3(-0.04, 0.15, -0.01),
+        new THREE.Vector3(0, 0.08, 0)
+      ]);
+      const hookGeo = new THREE.TubeGeometry(hookCurve, 24, 0.011, 10, false);
+      const hookMesh = new THREE.Mesh(hookGeo, brushedSteelMaterial);
+      hookMesh.castShadow = true;
+      garmentSpinGroup.add(hookMesh);
+
+      // Hanger Shoulders (sloped wooden/matte hanger bar)
+      const hangerLeftPts = [
+        new THREE.Vector3(0, 0.06, 0),
+        new THREE.Vector3(-0.22, -0.01, 0.01),
+        new THREE.Vector3(-0.44, -0.11, 0.02)
+      ];
+      const hangerRightPts = [
+        new THREE.Vector3(0, 0.06, 0),
+        new THREE.Vector3(0.22, -0.01, 0.01),
+        new THREE.Vector3(0.44, -0.11, 0.02)
+      ];
+      const hangerBarGeo = new THREE.TubeGeometry(
+        new THREE.CatmullRomCurve3([...hangerLeftPts.reverse(), ...hangerRightPts.slice(1)]),
+        28,
+        0.017,
+        12,
+        false
+      );
+      const hangerBarMesh = new THREE.Mesh(hangerBarGeo, metalMaterial);
+      hangerBarMesh.castShadow = true;
+      garmentSpinGroup.add(hangerBarMesh);
+
+      // Fabric Material with procedural knit texture
+      const initialColor = item.colors[item.defaultColorIndex];
+      const { map, bumpMap } = createFabricTextures(initialColor.hex, item.chestEmblem, item.backEmblem);
+      const fabricMat = new THREE.MeshStandardMaterial({
+        map,
+        bumpMap,
+        bumpScale: 0.012,
+        roughness: 0.84,
+        metalness: 0.02,
+        side: THREE.DoubleSide
+      });
+
+      const ribMat = new THREE.MeshStandardMaterial({
+        color: initialColor.hex,
+        bumpMap,
+        bumpScale: 0.018,
+        roughness: 0.9,
+        metalness: 0.02
+      });
+
+      // Sweatshirt Torso (sculpted boxy silhouette)
+      const torsoGeo = new THREE.BoxGeometry(0.96, 1.18, 0.25, 16, 20, 8);
+      // Taper shoulders slightly inward toward hanger and add natural drape
+      const posAttr = torsoGeo.attributes.position;
+      for (let i = 0; i < posAttr.count; i++) {
+        const vx = posAttr.getX(i);
+        const vy = posAttr.getY(i);
+        const vz = posAttr.getZ(i);
+
+        // Normalize y from -0.59 (hem) to +0.59 (shoulder)
+        const ny = (vy + 0.59) / 1.18;
+        // Slight shoulder taper
+        const shoulderFactor = ny > 0.72 ? 1.0 - (ny - 0.72) * 0.45 : 1.0 + (1 - ny) * 0.03;
+        // Subtle natural fabric fullness in mid-chest/belly
+        const fullness = 1.0 + Math.sin(ny * Math.PI) * 0.14;
+        // Slight front/back curve
+        const curveZ = (1.0 - Math.pow(vx / 0.52, 2)) * 0.045;
+
+        posAttr.setX(i, vx * shoulderFactor);
+        posAttr.setZ(i, vz * fullness + (vz >= 0 ? curveZ : -curveZ));
+      }
+      torsoGeo.computeVertexNormals();
+
+      const torsoMesh = new THREE.Mesh(torsoGeo, fabricMat);
+      torsoMesh.position.set(0, -0.74, 0);
+      torsoMesh.castShadow = true;
+      torsoMesh.receiveShadow = true;
+      torsoMesh.userData = { sweatshirtIndex: index };
+      garmentSpinGroup.add(torsoMesh);
+
+      // Ribbed Crewneck Collar
+      const collarGeo = new THREE.TorusGeometry(0.18, 0.036, 14, 28);
+      collarGeo.rotateX(Math.PI / 2 - 0.18);
+      const collarMesh = new THREE.Mesh(collarGeo, ribMat);
+      collarMesh.position.set(0, -0.14, 0.02);
+      collarMesh.castShadow = true;
+      collarMesh.userData = { sweatshirtIndex: index };
+      garmentSpinGroup.add(collarMesh);
+
+      // Ribbed Bottom Hem Band
+      const hemGeo = new THREE.BoxGeometry(0.98, 0.11, 0.27);
+      const hemMesh = new THREE.Mesh(hemGeo, ribMat);
+      hemMesh.position.set(0, -1.32, 0);
+      hemMesh.castShadow = true;
+      hemMesh.userData = { sweatshirtIndex: index };
+      garmentSpinGroup.add(hemMesh);
+
+      // Left & Right Sleeves
+      [-1, 1].forEach((side) => {
+        const sleeveGroup = new THREE.Group();
+        sleeveGroup.position.set(side * 0.48, -0.22, 0);
+        sleeveGroup.rotation.z = side * 0.16;
+
+        const sleeveGeo = new THREE.CylinderGeometry(0.125, 0.095, 0.78, 18, 12);
+        const sPos = sleeveGeo.attributes.position;
+        for (let i = 0; i < sPos.count; i++) {
+          const sy = sPos.getY(i);
+          const sz = sPos.getZ(i);
+          // Subtle elbow bend
+          if (sy < 0) {
+            sPos.setZ(i, sz + Math.abs(sy) * 0.14);
+          }
+        }
+        sleeveGeo.computeVertexNormals();
+
+        const sleeveMesh = new THREE.Mesh(sleeveGeo, fabricMat);
+        sleeveMesh.position.set(side * 0.05, -0.37, 0);
+        sleeveMesh.castShadow = true;
+        sleeveMesh.userData = { sweatshirtIndex: index };
+        sleeveGroup.add(sleeveMesh);
+
+        // Ribbed Sleeve Cuff
+        const cuffGeo = new THREE.CylinderGeometry(0.098, 0.092, 0.1, 18);
+        const cuffMesh = new THREE.Mesh(cuffGeo, ribMat);
+        cuffMesh.position.set(side * 0.05, -0.77, 0.052);
+        cuffMesh.castShadow = true;
+        cuffMesh.userData = { sweatshirtIndex: index };
+        sleeveGroup.add(cuffMesh);
+
+        garmentSpinGroup.add(sleeveGroup);
+      });
+
+      // Collect all raycastable children for easy hover/click detection
+      const hitMeshes = [];
+      garmentSpinGroup.traverse((child) => {
+        if (child.isMesh) {
+          child.userData.sweatshirtIndex = index;
+          hitMeshes.push(child);
+        }
+      });
+
+      return {
+        root,
+        pivot,
+        garmentSpinGroup,
+        fabricMat,
+        ribMat,
+        hitMeshes,
+        currentPos: new THREE.Vector3(),
+        targetPos: new THREE.Vector3(),
+        currentRot: new THREE.Euler(0, 0, 0),
+        targetRot: new THREE.Euler(0, 0, 0),
+        currentScale: 1,
+        targetScale: 1,
+        swayPhase: index * 1.15
+      };
+    }
+
+    const assemblies = sweatshirts.map((item, idx) => {
+      const asm = createSweatshirtAssembly(item, idx);
+      scene.add(asm.root);
+      return asm;
+    });
+
+    const allHitMeshes = assemblies.flatMap((a) => a.hitMeshes);
+
+    // Compute rack spacing & inspect focus coordinates
+    function getRackSpacing() {
+      const aspect = window.innerWidth / window.innerHeight;
+      if (aspect < 0.72) return 1.05; // Mobile portrait spacing
+      if (aspect < 1.15) return 1.25; // Tablet / small screen
+      return 1.38; // Desktop spacing
+    }
+
+    function getInspectFocusPosition() {
+      const isMobile = window.innerWidth < 640;
+      return {
+        x: 0,
+        y: isMobile ? 0.52 : 0.42,
+        z: isMobile ? 3.25 : 3.55
+      };
+    }
+
+    function updateTargets() {
+      const spacing = getRackSpacing();
+      const total = assemblies.length;
+      const mid = (total - 1) / 2;
+      const focus = getInspectFocusPosition();
+
+      assemblies.forEach((asm, idx) => {
+        const rackX = (idx - mid) * spacing;
+        const isSelected = state.mode === 'inspect' && state.selectedSweatshirtIdx === idx;
+
+        if (isSelected) {
+          // Bring selected sweatshirt forward to the center of the screen
+          asm.targetPos.set(focus.x, focus.y, focus.z);
+          asm.targetScale = 1.18 * state.inspectZoom;
+          asm.targetRot.set(state.inspectRotX, state.inspectRotY, 0);
+        } else if (state.mode === 'inspect') {
+          // Push non-selected rack items slightly back & aside while keeping rack clean
+          asm.targetPos.set(rackX * 1.15, 0.25, -2.4);
+          asm.targetScale = 0.78;
+          asm.targetRot.set(0, 0, 0);
+        } else {
+          // Normal rack layout
+          const isHovered = state.hoveredSweatshirtIdx === idx;
+          asm.targetPos.set(rackX, 0, isHovered ? 0.22 : 0);
+          asm.targetScale = isHovered ? 1.05 : 1.0;
+          asm.targetRot.set(0, 0, 0);
+        }
+      });
+
+      // Fade/move rack rail out of the way when inspecting a sweatshirt up close
+      const targetRackY = state.mode === 'inspect' ? 2.6 : 0;
+      rackGroup.position.y += (targetRackY - rackGroup.position.y) * 0.1;
+    }
+
+    // Update 3D fabric color & texture when user picks a color button
+    function applyColorToSweatshirt(sweatshirtIdx, colorIdx) {
+      const item = sweatshirts[sweatshirtIdx];
+      const col = item.colors[colorIdx];
+      const asm = assemblies[sweatshirtIdx];
+
+      const { map, bumpMap } = createFabricTextures(col.hex, item.chestEmblem, item.backEmblem);
+      if (asm.fabricMat.map) asm.fabricMat.map.dispose();
+      if (asm.fabricMat.bumpMap) asm.fabricMat.bumpMap.dispose();
+
+      asm.fabricMat.map = map;
+      asm.fabricMat.bumpMap = bumpMap;
+      asm.fabricMat.needsUpdate = true;
+
+      asm.ribMat.color.set(col.hex);
+      asm.ribMat.bumpMap = bumpMap;
+      asm.ribMat.needsUpdate = true;
+    }
+
+    // Snap initial positions on load
+    (function initRackLayout() {
+      const spacing = getRackSpacing();
+      const mid = (assemblies.length - 1) / 2;
+      assemblies.forEach((asm, idx) => {
+        asm.currentPos.set((idx - mid) * spacing, 0, 0);
+        asm.root.position.copy(asm.currentPos);
+      });
+    })();
+
+    // =========================================================================
+    // 5. RAYCASTING (CLICK TO ZOOM IN RACK MODE + HOVER FEEDBACK)
+    // =========================================================================
+    const raycaster = new THREE.Raycaster();
+    const pointerNDC = new THREE.Vector2();
+
+    function updatePointerNDC(clientX, clientY) {
+      const rect = canvas.getBoundingClientRect();
+      pointerNDC.x = ((clientX - rect.left) / rect.width) * 2 - 1;
+      pointerNDC.y = -((clientY - rect.top) / rect.height) * 2 + 1;
+    }
+
+    function pickSweatshirtAt(clientX, clientY) {
+      updatePointerNDC(clientX, clientY);
+      raycaster.setFromCamera(pointerNDC, camera);
+      const hits = raycaster.intersectObjects(allHitMeshes, false);
+      if (hits.length > 0) {
+        return hits[0].object.userData.sweatshirtIndex;
+      }
+      return null;
+    }
+
+    // =========================================================================
+    // 6. POINTER, TOUCH (360 ROTATION + INERTIA + PINCH ZOOM) & WHEEL ZOOM
+    // =========================================================================
+    canvas.addEventListener('pointerdown', (e) => {
+      state.isDragging = true;
+      state.dragMoved = false;
+      state.lastPointerX = e.clientX;
+      state.lastPointerY = e.clientY;
+      state.pointerDownPos = { x: e.clientX, y: e.clientY };
+      state.inspectVelX = 0;
+      state.inspectVelY = 0;
+      canvas.setPointerCapture(e.pointerId);
+    });
+
+    canvas.addEventListener('pointermove', (e) => {
+      if (state.isPinching) return;
+
+      if (!state.isDragging) {
+        if (state.mode === 'rack') {
+          const hitIdx = pickSweatshirtAt(e.clientX, e.clientY);
+          state.hoveredSweatshirtIdx = hitIdx;
+          canvas.style.cursor = hitIdx !== null ? 'pointer' : 'default';
+        }
+        return;
+      }
+
+      const dx = e.clientX - state.lastPointerX;
+      const dy = e.clientY - state.lastPointerY;
+
+      if (Math.hypot(e.clientX - state.pointerDownPos.x, e.clientY - state.pointerDownPos.y) > 5) {
+        state.dragMoved = true;
+      }
+
+      if (state.mode === 'inspect') {
+        canvas.style.cursor = 'grabbing';
+        const rotSpeed = 0.0085;
+        const nextRotY = dx * rotSpeed;
+        const nextRotX = dy * rotSpeed;
+
+        state.inspectRotY += nextRotY;
+        state.inspectRotX = THREE.MathUtils.clamp(
+          state.inspectRotX + nextRotX,
+          -Math.PI * 0.42,
+          Math.PI * 0.42
+        );
+
+        // Store angular velocity for smooth inertia after release
+        state.inspectVelY = nextRotY;
+        state.inspectVelX = nextRotX;
+      }
+
+      state.lastPointerX = e.clientX;
+      state.lastPointerY = e.clientY;
+    });
+
+    canvas.addEventListener('pointerup', (e) => {
+      if (!state.isDragging) return;
+      state.isDragging = false;
+      canvas.style.cursor = state.mode === 'inspect' ? 'grab' : 'default';
+
+      if (canvas.hasPointerCapture(e.pointerId)) {
+        canvas.releasePointerCapture(e.pointerId);
+      }
+
+      // If it was a clean tap/click (not a drag) in rack mode, zoom to the clicked sweatshirt
+      if (!state.dragMoved && state.mode === 'rack') {
+        const hitIdx = pickSweatshirtAt(e.clientX, e.clientY);
+        if (hitIdx !== null) {
+          selectSweatshirtForInspect(hitIdx);
+        }
+      }
+    });
+
+    // Mobile Pinch-to-Zoom handlers
+    function getTouchDistance(touches) {
+      const dx = touches[0].clientX - touches[1].clientX;
+      const dy = touches[0].clientY - touches[1].clientY;
+      return Math.hypot(dx, dy);
+    }
+
+    canvas.addEventListener('touchstart', (e) => {
+      if (state.mode === 'inspect' && e.touches.length === 2) {
+        state.isPinching = true;
+        state.isDragging = false;
+        state.pinchStartDist = getTouchDistance(e.touches);
+        state.pinchStartZoom = state.targetInspectZoom;
+      }
+    }, { passive: true });
+
+    canvas.addEventListener('touchmove', (e) => {
+      if (state.mode === 'inspect' && state.isPinching && e.touches.length === 2) {
+        const currentDist = getTouchDistance(e.touches);
+        if (state.pinchStartDist > 0) {
+          const scaleFactor = currentDist / state.pinchStartDist;
+          state.targetInspectZoom = THREE.MathUtils.clamp(
+            state.pinchStartZoom * scaleFactor,
+            0.65,
+            1.85
+          );
+        }
+      }
+    }, { passive: true });
+
+    canvas.addEventListener('touchend', (e) => {
+      if (e.touches.length < 2) {
+        state.isPinching = false;
+      }
+    });
+
+    // Desktop Scroll-to-Zoom handler in inspect mode
+    canvas.addEventListener('wheel', (e) => {
+      if (state.mode !== 'inspect') return;
+      e.preventDefault();
+      const delta = e.deltaY * -0.0011;
+      state.targetInspectZoom = THREE.MathUtils.clamp(
+        state.targetInspectZoom + delta,
+        0.65,
+        1.85
+      );
+    }, { passive: false });
+
+    // Click outside the bottom control card when in inspect mode -> return to rack
+    document.addEventListener('click', (e) => {
+      if (state.mode !== 'inspect') return;
+      const bottomCard = document.getElementById('inspectBottomCard');
+      const topBar = document.getElementById('inspectTopBar');
+      const header = document.querySelector('header');
+      const cartDrawer = document.getElementById('cartDrawer');
+
+      const clickedInsideCard = bottomCard && bottomCard.contains(e.target);
+      const clickedInsideTop = topBar && topBar.contains(e.target);
+      const clickedInsideHeader = header && header.contains(e.target);
+      const clickedInsideCart = cartDrawer && !cartDrawer.classList.contains('hidden') && cartDrawer.contains(e.target);
+
+      // Only trigger outside-click return when clicking on the canvas/backdrop area
+      if (e.target === canvas && !state.dragMoved && !clickedInsideCard && !clickedInsideTop && !clickedInsideHeader && !clickedInsideCart) {
+        returnToRack();
+      }
+    });
+
+    // Escape key returns to rack
+    window.addEventListener('keydown', (e) => {
+      if (e.key === 'Escape') {
+        const cartDrawer = document.getElementById('cartDrawer');
+        if (cartDrawer && !cartDrawer.classList.contains('hidden')) {
+          closeCartDrawer();
+        } else if (state.mode === 'inspect') {
+          returnToRack();
+        }
+      }
+    });
+
+    // =========================================================================
+    // 7. UI CONTROLLERS (INSPECT MODE, SIZES, COLORS, CART)
+    // =========================================================================
+    function renderRackPills() {
+      const container = document.getElementById('rackPillsContainer');
+      container.innerHTML = sweatshirts
+        .map(
+          (item, idx) => `
+          <button
+            onclick="selectSweatshirtForInspect(${idx})"
+            class="px-3 py-1.5 rounded-full text-[11px] sm:text-xs font-semibold transition-all duration-200 whitespace-nowrap cursor-pointer ${
+              state.hoveredSweatshirtIdx === idx
+                ? 'bg-[#141413] text-[#F5F1EA]'
+                : 'text-[#141413]/80 hover:bg-[#141413]/10'
+            }"
+          >
+            ${item.shortLabel} • $${item.price}
+          </button>
+        `
+        )
+        .join('');
+    }
+
+    function selectSweatshirtForInspect(index) {
+      state.mode = 'inspect';
+      state.selectedSweatshirtIdx = index;
+      state.selectedSize = 'M';
+      state.selectedColorIdx = 0;
+      state.inspectRotX = 0.05;
+      state.inspectRotY = 0;
+      state.inspectVelX = 0;
+      state.inspectVelY = 0;
+      state.inspectZoom = 0.92;
+      state.targetInspectZoom = 1.05;
+
+      applyColorToSweatshirt(index, 0);
+      syncInspectUI();
+
+      // Hide rack prompts, show inspect controls
+      document.getElementById('rackCaptionBar').classList.add('opacity-0', '-translate-y-2');
+      document.getElementById('rackQuickPills').classList.add('opacity-0', 'translate-y-4');
+
+      const topBar = document.getElementById('inspectTopBar');
+      topBar.classList.remove('opacity-0', '-translate-y-3');
+      topBar.classList.add('opacity-100', 'translate-y-0');
+
+      const bottomCard = document.getElementById('inspectBottomCard');
+      bottomCard.classList.remove('translate-y-full', 'opacity-0');
+      bottomCard.classList.add('translate-y-0', 'opacity-100');
+
+      canvas.style.cursor = 'grab';
+    }
+
+    function returnToRack() {
+      if (state.mode === 'rack') return;
+      state.mode = 'rack';
+      state.inspectVelX = 0;
+      state.inspectVelY = 0;
+      state.targetInspectZoom = 1.0;
+
+      // Reset garment rotation smoothly back to rack alignment
+      const asm = assemblies[state.selectedSweatshirtIdx];
+      if (asm) {
+        asm.targetRot.set(0, 0, 0);
+      }
+
+      const bottomCard = document.getElementById('inspectBottomCard');
+      bottomCard.classList.add('translate-y-full', 'opacity-0');
+      bottomCard.classList.remove('translate-y-0', 'opacity-100');
+
+      const topBar = document.getElementById('inspectTopBar');
+      topBar.classList.add('opacity-0', '-translate-y-3');
+      topBar.classList.remove('opacity-100', 'translate-y-0');
+
+      document.getElementById('rackCaptionBar').classList.remove('opacity-0', '-translate-y-2');
+      document.getElementById('rackQuickPills').classList.remove('opacity-0', 'translate-y-4');
+
+      canvas.style.cursor = 'default';
+    }
+
+    function syncInspectUI() {
+      const item = sweatshirts[state.selectedSweatshirtIdx];
+      const activeColor = item.colors[state.selectedColorIdx];
+
+      document.getElementById('inspectSku').textContent = item.sku;
+      document.getElementById('inspectTitle').textContent = item.name;
+      document.getElementById('inspectPrice').textContent = `$${item.price}`;
+      document.getElementById('addToCartPrice').textContent = `$${item.price}`;
+      document.getElementById('selectedSizeLabel').textContent = state.selectedSize;
+      document.getElementById('selectedColorLabel').textContent = activeColor.name;
+
+      // Render Size Buttons: M, L, XL, XXL
+      const sizeGroup = document.getElementById('sizeButtonsGroup');
+      sizeGroup.innerHTML = SIZES.map((sz) => {
+        const isSelected = state.selectedSize === sz;
+        return `
+          <button
+            onclick="selectSize('${sz}')"
+            class="py-2 rounded-xl text-xs font-bold border transition-all cursor-pointer ${
+              isSelected
+                ? 'bg-[#141413] text-[#F5F1EA] border-[#141413]'
+                : 'bg-[#EDE7DC] text-[#141413] border-[#141413]/15 hover:border-[#141413]/50'
+            }"
+          >
+            ${sz}
+          </button>
+        `;
+      }).join('');
+
+      // Render Color Buttons
+      const colorGroup = document.getElementById('colorButtonsGroup');
+      colorGroup.innerHTML = item.colors
+        .map((c, idx) => {
+          const isSelected = idx === state.selectedColorIdx;
+          return `
+            <button
+              onclick="selectColor(${idx})"
+              title="${c.name}"
+              aria-label="${c.name}"
+              class="w-7 h-7 rounded-full transition-all duration-200 cursor-pointer ${
+                isSelected
+                  ? 'ring-2 ring-[#141413] ring-offset-2 ring-offset-[#F5F1EA] scale-110'
+                  : 'opacity-80 hover:opacity-100 border border-[#141413]/20'
+              }"
+              style="background-color: ${c.hex};"
+            ></button>
+          `;
+        })
+        .join('');
+    }
+
+    function selectSize(sz) {
+      state.selectedSize = sz;
+      syncInspectUI();
+    }
+
+    function selectColor(colorIdx) {
+      state.selectedColorIdx = colorIdx;
+      applyColorToSweatshirt(state.selectedSweatshirtIdx, colorIdx);
+      syncInspectUI();
+    }
+
+    function handleAddToCart() {
+      const item = sweatshirts[state.selectedSweatshirtIdx];
+      const color = item.colors[state.selectedColorIdx];
+
+      const existing = state.cart.find(
+        (entry) =>
+          entry.id === item.id &&
+          entry.size === state.selectedSize &&
+          entry.colorName === color.name
+      );
+
+      if (existing) {
+        existing.qty += 1;
+      } else {
+        state.cart.push({
+          id: item.id,
+          name: item.name,
+          price: item.price,
+          size: state.selectedSize,
+          colorName: color.name,
+          colorHex: color.hex,
+          qty: 1
+        });
+      }
+
+      updateCartUI();
+      showToast(`${item.name} (${state.selectedSize}) added to bag`);
+    }
+
+    function removeCartItem(index) {
+      state.cart.splice(index, 1);
+      updateCartUI();
+    }
+
+    function updateCartUI() {
+      const totalItems = state.cart.reduce((sum, item) => sum + item.qty, 0);
+      const subtotal = state.cart.reduce((sum, item) => sum + item.price * item.qty, 0);
+
+      document.getElementById('cartBadgeCount').textContent = totalItems;
+      document.getElementById('cartSubtotal').textContent = `$${subtotal.toLocaleString()}`;
+
+      const container = document.getElementById('cartItemsContainer');
+      if (state.cart.length === 0) {
+        container.innerHTML = `
+          <div class="h-full flex flex-col items-center justify-center text-center py-16 text-[#6E6A63]">
+            <p class="font-serifLux italic text-xl text-[#141413]">Your bag is empty</p>
+            <p class="text-xs mt-1">Select any sweatshirt on the rack to add it.</p>
+          </div>
+        `;
+        return;
+      }
+
+      container.innerHTML = state.cart
+        .map(
+          (entry, idx) => `
+          <div class="p-4 rounded-2xl bg-[#EDE7DC]/70 border border-[#141413]/10 flex items-center justify-between gap-3">
+            <div class="flex items-center gap-3 min-w-0">
+              <span
+                class="w-5 h-5 rounded-full shrink-0 border border-[#141413]/20"
+                style="background-color: ${entry.colorHex};"
+              ></span>
+              <div class="min-w-0">
+                <p class="text-xs sm:text-sm font-bold text-[#141413] truncate">${entry.name}</p>
+                <p class="text-[11px] text-[#6E6A63]">Size ${entry.size} • ${entry.colorName} × ${entry.qty}</p>
+              </div>
+            </div>
+            <div class="flex items-center gap-3 shrink-0">
+              <span class="text-xs sm:text-sm font-extrabold text-[#141413] tabular-nums">$${entry.price * entry.qty}</span>
+              <button
+                onclick="removeCartItem(${idx})"
+                aria-label="Remove item"
+                class="text-xs text-[#6E6A63] hover:text-[#141413] cursor-pointer"
+              >
+                ✕
+              </button>
+            </div>
+          </div>
+        `
+        )
+        .join('');
+    }
+
+    function openCartDrawer() {
+      const drawer = document.getElementById('cartDrawer');
+      const backdrop = document.getElementById('cartBackdrop');
+      const panel = document.getElementById('cartPanel');
+      drawer.classList.remove('hidden');
+      requestAnimationFrame(() => {
+        backdrop.classList.remove('opacity-0');
+        panel.classList.remove('translate-x-full');
+      });
+    }
+
+    function closeCartDrawer() {
+      const drawer = document.getElementById('cartDrawer');
+      const backdrop = document.getElementById('cartBackdrop');
+      const panel = document.getElementById('cartPanel');
+      backdrop.classList.add('opacity-0');
+      panel.classList.add('translate-x-full');
+      setTimeout(() => {
+        drawer.classList.add('hidden');
+      }, 420);
+    }
+
+    function checkoutOrder() {
+      if (state.cart.length === 0) {
+        showToast('Your bag is empty');
+        return;
+      }
+      const subtotal = state.cart.reduce((sum, item) => sum + item.price * item.qty, 0);
+      showToast(`Order placed • Subtotal $${subtotal.toLocaleString()}`);
+      state.cart = [];
+      updateCartUI();
+      closeCartDrawer();
+    }
+
+    let toastTimer = null;
+    function showToast(msg) {
+      const banner = document.getElementById('toastBanner');
+      document.getElementById('toastMessage').textContent = msg;
+      banner.classList.remove('opacity-0', '-translate-y-4');
+      banner.classList.add('opacity-100', 'translate-y-0');
+      clearTimeout(toastTimer);
+      toastTimer = setTimeout(() => {
+        banner.classList.remove('opacity-100', 'translate-y-0');
+        banner.classList.add('opacity-0', '-translate-y-4');
+      }, 2400);
+    }
+
+    // =========================================================================
+    // 8. ANIMATION LOOP (INERTIA, ZOOM LERP & SUBTLE RACK BREATHING)
+    // =========================================================================
+    const clock = new THREE.Clock();
+
+    function animate() {
+      requestAnimationFrame(animate);
+      const elapsed = clock.getElapsedTime();
+
+      // Apply 360 rotation inertia when user releases drag in inspect mode
+      if (state.mode === 'inspect' && !state.isDragging) {
+        state.inspectRotY += state.inspectVelY;
+        state.inspectRotX = THREE.MathUtils.clamp(
+          state.inspectRotX + state.inspectVelX,
+          -Math.PI * 0.42,
+          Math.PI * 0.42
+        );
+        state.inspectVelY *= 0.935;
+        state.inspectVelX *= 0.92;
+      }
+
+      // Smooth zoom interpolation
+      state.inspectZoom += (state.targetInspectZoom - state.inspectZoom) * 0.12;
+
+      updateTargets();
+
+      assemblies.forEach((asm, idx) => {
+        const isSelected = state.mode === 'inspect' && state.selectedSweatshirtIdx === idx;
+
+        // Smooth position & scale interpolation
+        asm.currentPos.lerp(asm.targetPos, 0.11);
+        asm.root.position.copy(asm.currentPos);
+
+        asm.currentScale += (asm.targetScale - asm.currentScale) * 0.11;
+        asm.root.scale.setScalar(asm.currentScale);
+
+        if (isSelected) {
+          // Direct responsive 360 rotation on the sweatshirt
+          asm.garmentSpinGroup.rotation.x += (state.inspectRotX - asm.garmentSpinGroup.rotation.x) * 0.22;
+          asm.garmentSpinGroup.rotation.y += (state.inspectRotY - asm.garmentSpinGroup.rotation.y) * 0.22;
+          asm.pivot.rotation.z = Math.sin(elapsed * 1.4) * 0.012;
+        } else {
+          // Gentle natural pendulum sway on the rack
+          asm.garmentSpinGroup.rotation.x += (0 - asm.garmentSpinGroup.rotation.x) * 0.12;
+          asm.garmentSpinGroup.rotation.y += (0 - asm.garmentSpinGroup.rotation.y) * 0.12;
+          const swayAmount = state.hoveredSweatshirtIdx === idx ? 0.032 : 0.012;
+          asm.pivot.rotation.z = Math.sin(elapsed * 1.35 + asm.swayPhase) * swayAmount;
+        }
+      });
+
+      renderer.render(scene, camera);
+    }
+
+    // Responsive Resize Handler
+    window.addEventListener('resize', () => {
+      camera.aspect = window.innerWidth / window.innerHeight;
+      camera.updateProjectionMatrix();
+      renderer.setSize(window.innerWidth, window.innerHeight);
+      renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 2));
+    });
+
+    // Initialize UI & Start Loop
+    window.onload = function () {
+      renderRackPills();
+      updateCartUI();
+      animate();
+    };
+  </script>
+</body>
+</html>

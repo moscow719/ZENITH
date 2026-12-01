@@ -1,0 +1,365 @@
+import React, { lazy, Suspense, useCallback, useEffect, useState } from 'react';
+import { StoreProvider, useStore } from './context/StoreContext';
+
+const Rack3DSection = lazy(() =>
+  import('./features/rack3d/Rack3DSection').then((module) => ({ default: module.Rack3DSection }))
+);
+const CatalogSection = lazy(() =>
+  import('./features/catalog/CatalogSection').then((module) => ({ default: module.CatalogSection }))
+);
+const CartCheckoutDrawer = lazy(() =>
+  import('./features/cart/CartCheckoutDrawer').then((module) => ({ default: module.CartCheckoutDrawer }))
+);
+const ProductDetailsView = lazy(() => import('./features/products/ProductDetailsView'));
+const OrderTrackingView = lazy(() => import('./features/orders/OrderTrackingView'));
+const AdminApp = lazy(() => import('./features/admin/AdminApp'));
+
+const StoreSectionFallback = ({ label, className }) => (
+  <section className={`flex items-center justify-center bg-[#F5F1EA] text-[#6E6A63] ${className}`}>
+    <span className="animate-pulse text-[10px] uppercase tracking-[0.24em]">{label}</span>
+  </section>
+);
+
+const OverlayFallback = ({ label }) => (
+  <div className="fixed inset-0 z-[70] flex items-center justify-center bg-[#F5F1EA] text-[#141413]">
+    <span className="animate-pulse text-[10px] uppercase tracking-[0.24em]">{label}</span>
+  </div>
+);
+
+const AdminFallback = () => (
+  <div className="flex min-h-screen items-center justify-center bg-zinc-950 text-xs uppercase tracking-[0.2em] text-zinc-300">
+    Loading Atelier Admin
+  </div>
+);
+
+const AtelierIntro = ({ exiting, onEnter, onExitComplete }) => {
+  useEffect(() => {
+    if (!exiting) return undefined;
+    const exitTimer = window.setTimeout(onExitComplete, 900);
+    return () => window.clearTimeout(exitTimer);
+  }, [exiting, onExitComplete]);
+
+  return (
+    <div
+      className={`atelier-intro fixed inset-0 z-[100] flex min-h-svh items-center justify-center px-6 ${
+        exiting ? 'atelier-intro--exiting pointer-events-none' : ''
+      }`}
+      aria-hidden={exiting}
+      onTransitionEnd={(event) => {
+        if (event.target === event.currentTarget && exiting) onExitComplete();
+      }}
+    >
+      <div className="atelier-intro__frame relative flex w-full max-w-5xl flex-col items-center justify-center border border-[#141413]/10 px-6 py-24 text-center sm:min-h-[70vh] sm:px-12">
+        <span className="atelier-intro__eyebrow mb-8 text-[9px] font-medium uppercase tracking-[0.34em] text-[#77736C] sm:text-[10px]">
+          A considered collection
+        </span>
+        <h1 className="atelier-intro__title flex flex-col items-center text-[#141413]">
+          <span>ATELIER</span>
+          <span>WARDROBE</span>
+        </h1>
+        <p className="atelier-intro__subtitle mt-7 max-w-sm text-[10px] leading-6 tracking-[0.13em] text-[#6E6A63] sm:text-xs">
+          Form, fabric, and the quiet art of getting dressed.
+        </p>
+        <button
+          type="button"
+          onClick={onEnter}
+          className="atelier-intro__enter mt-12 inline-flex min-h-11 items-center gap-4 border-b border-[#141413]/35 px-1 text-[9px] font-semibold uppercase tracking-[0.24em] text-[#141413] transition-colors hover:border-[#141413] hover:text-[#6E6A63] focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-[#141413]"
+        >
+          Enter Atelier
+          <span aria-hidden="true" className="text-sm">→</span>
+        </button>
+        <span className="atelier-intro__edition absolute bottom-5 text-[8px] uppercase tracking-[0.25em] text-[#77736C]/75">
+          Atelier Wardrobe · Studio collection
+        </span>
+      </div>
+    </div>
+  );
+};
+
+function isAdminPath() {
+  const path = window.location.pathname || '';
+  const hash = window.location.hash || '';
+  return (
+    path === '/admin' ||
+    path.startsWith('/admin/') ||
+    hash === '#admin' ||
+    hash.startsWith('#/admin')
+  );
+}
+
+const StorefrontContent = () => {
+  const {
+    cart,
+    toast,
+    bagToast,
+    dismissBagToast,
+    openOrderTracking,
+    productDetails,
+    orderTrackingSession,
+  } = useStore();
+  const [bagOpen, setBagOpen] = useState(false);
+  const [bagInitialStep, setBagInitialStep] = useState('bag');
+  const [rackReady, setRackReady] = useState(false);
+  const [introRevealComplete, setIntroRevealComplete] = useState(false);
+  const [introPhase, setIntroPhase] = useState('visible');
+  const closeBag = useCallback(() => setBagOpen(false), []);
+  const dismissIntro = useCallback(() => {
+    setIntroPhase((phase) => (phase === 'visible' ? 'exiting' : phase));
+  }, []);
+  const finishIntro = useCallback(() => setIntroPhase('done'), []);
+  const markRackReady = useCallback(() => setRackReady(true), []);
+
+  useEffect(() => {
+    const prefersReducedMotion = window.matchMedia?.('(prefers-reduced-motion: reduce)').matches;
+    const minimumDisplayMs = prefersReducedMotion ? 800 : 3800;
+    const revealTimer = window.setTimeout(
+      () => setIntroRevealComplete(true),
+      minimumDisplayMs
+    );
+    return () => window.clearTimeout(revealTimer);
+  }, []);
+
+  useEffect(() => {
+    if (introPhase !== 'visible') return undefined;
+    const failsafeTimer = window.setTimeout(dismissIntro, 9500);
+    return () => window.clearTimeout(failsafeTimer);
+  }, [dismissIntro, introPhase]);
+
+  useEffect(() => {
+    if (rackReady && introRevealComplete) dismissIntro();
+  }, [dismissIntro, introRevealComplete, rackReady]);
+
+  const totalBagItems = cart.reduce((sum, item) => sum + item.quantity, 0);
+
+  const openBag = (step = 'bag') => {
+    setBagInitialStep(step);
+    setBagOpen(true);
+    dismissBagToast();
+  };
+
+  return (
+    <div className="min-h-screen bg-[#F5F1EA] text-[#141413] flex flex-col">
+      <header className="pointer-events-none fixed inset-x-0 top-0 z-40">
+        <div className="mx-auto flex h-16 max-w-7xl items-center justify-between gap-2 px-3 sm:h-20 sm:px-6 lg:px-8">
+          <a
+            href="#rack-3d"
+            className="atelier-brand pointer-events-auto shrink-0 text-[13px] italic tracking-[0.14em] sm:text-lg sm:tracking-[0.18em]"
+          >
+            ATELIER WARDROBE
+          </a>
+
+          <nav
+            aria-label="Main navigation"
+            className="rack-navigation pointer-events-auto flex items-center gap-0.5 rounded-full border border-[#141413]/10 bg-[#F5F1EA]/90 px-1.5 py-1 text-[9px] font-semibold tracking-wide text-[#141413]/80 shadow-sm backdrop-blur-md sm:gap-1.5 sm:px-3 sm:text-[11px] sm:tracking-wider"
+          >
+            <a
+              href="#rack-3d"
+              className="rounded-full px-2.5 py-2 transition hover:bg-white hover:text-[#141413] sm:px-3.5"
+            >
+              Rack
+            </a>
+            <a
+              href="#catalog"
+              className="rounded-full px-2.5 py-2 transition hover:bg-white hover:text-[#141413] sm:px-3.5"
+            >
+              Shop All
+            </a>
+            <a
+              href="#catalog"
+              className="hidden rounded-full px-3.5 py-2 transition hover:bg-white hover:text-[#141413] md:inline-flex"
+            >
+              Lookbook
+            </a>
+            <a
+              href="#about"
+              className="hidden rounded-full px-3.5 py-2 transition hover:bg-white hover:text-[#141413] md:inline-flex"
+            >
+              About
+            </a>
+          </nav>
+
+          <div className="pointer-events-auto flex shrink-0 items-center gap-1.5 sm:gap-2">
+            <button
+              type="button"
+              title="Track Order"
+              aria-label="Track an order"
+              onClick={() => {
+                dismissBagToast();
+                openOrderTracking();
+              }}
+              className="flex items-center gap-1.5 rounded-full border border-[#141413]/15 bg-[#F5F1EA]/90 px-2.5 py-2 text-[10px] font-semibold tracking-wide text-[#141413] shadow-sm backdrop-blur-md transition hover:bg-[#141413] hover:text-[#F5F1EA] sm:gap-2 sm:px-3.5 sm:text-xs"
+            >
+              <svg aria-hidden="true" className="h-4 w-4" fill="none" stroke="currentColor" strokeWidth="1.7" viewBox="0 0 24 24">
+                <path strokeLinecap="round" strokeLinejoin="round" d="M3 7h11v10H3zM14 10h4l3 3v4h-7zM7 19a2 2 0 1 0 0-4 2 2 0 0 0 0 4ZM18 19a2 2 0 1 0 0-4 2 2 0 0 0 0 4Z" />
+              </svg>
+              <span className="hidden sm:inline">Track Order</span>
+            </button>
+            <button
+              type="button"
+              aria-label={`Open bag, ${totalBagItems} items`}
+              onClick={() => openBag('bag')}
+              className="flex items-center gap-2 rounded-full border border-[#141413]/15 bg-[#F5F1EA]/90 px-2.5 py-2 text-[10px] font-semibold tracking-wide text-[#141413] shadow-sm backdrop-blur-md transition hover:bg-[#141413] hover:text-[#F5F1EA] sm:gap-2.5 sm:px-4 sm:text-xs"
+            >
+              <svg
+                aria-hidden="true"
+                className="h-4 w-4"
+                fill="none"
+                stroke="currentColor"
+                strokeWidth="1.7"
+                viewBox="0 0 24 24"
+              >
+                <path
+                  strokeLinecap="round"
+                  strokeLinejoin="round"
+                  d="M15.75 10.5V6a3.75 3.75 0 10-7.5 0v4.5m11.356-1.993l1.263 12c.07.665-.45 1.243-1.119 1.243H4.25a1.125 1.125 0 01-1.12-1.243l1.264-12A1.125 1.125 0 015.513 7.5h12.974c.576 0 1.059.435 1.119 1.007z"
+                />
+              </svg>
+              <span className="bag-label">Bag</span>
+              <span className="flex h-5 min-w-5 items-center justify-center rounded-full bg-[#141413] px-1 text-[10px] font-bold text-[#F5F1EA]">
+                {totalBagItems}
+              </span>
+            </button>
+          </div>
+        </div>
+      </header>
+
+      <main className="flex-1">
+        <Suspense fallback={<StoreSectionFallback label="Preparing the atelier" className="min-h-[75vh]" />}>
+          <Rack3DSection onReady={markRackReady} />
+        </Suspense>
+        <Suspense fallback={<StoreSectionFallback label="Loading the collection" className="min-h-[35vh]" />}>
+          <CatalogSection />
+        </Suspense>
+      </main>
+
+      <footer
+        id="about"
+        className="mt-12 border-t border-[#141413]/15 bg-[#EDE7DC] px-4 py-8 sm:px-6 lg:px-8"
+      >
+        <div className="max-w-7xl mx-auto flex flex-col sm:flex-row items-center justify-between gap-4 text-xs text-[#6E6A63]">
+          <p className="uppercase tracking-[0.18em] text-[#141413]">ATELIER WARDROBE</p>
+          <p>Structured Heavyweight Apparel — MERN Stack Edition</p>
+        </div>
+      </footer>
+
+      {bagOpen && (
+        <Suspense fallback={<OverlayFallback label="Opening your bag" />}>
+          <CartCheckoutDrawer
+            isOpen={bagOpen}
+            initialStep={bagInitialStep}
+            onClose={closeBag}
+          />
+        </Suspense>
+      )}
+      {productDetails && (
+        <Suspense fallback={<OverlayFallback label="Loading product details" />}>
+          <ProductDetailsView />
+        </Suspense>
+      )}
+      {orderTrackingSession && (
+        <Suspense fallback={<OverlayFallback label="Loading order tracking" />}>
+          <OrderTrackingView />
+        </Suspense>
+      )}
+
+      {introPhase !== 'done' && (
+        <AtelierIntro
+          exiting={introPhase === 'exiting'}
+          onEnter={dismissIntro}
+          onExitComplete={finishIntro}
+        />
+      )}
+
+      {bagToast && !bagOpen && (
+        <div
+          role="status"
+          aria-live="polite"
+          className="fixed bottom-4 left-1/2 z-[70] w-[calc(100%-2rem)] max-w-md -translate-x-1/2 border border-[#141413]/15 bg-[#F5F1EA] p-3 text-[#141413] shadow-[0_20px_60px_rgba(20,20,19,0.22)] sm:bottom-6 sm:p-4"
+        >
+          <div className="flex items-start gap-3">
+            <img
+              src={bagToast.image}
+              alt=""
+              className="h-20 w-16 shrink-0 bg-[#E3DDD2] object-cover"
+            />
+            <div className="min-w-0 flex-1">
+              <div className="flex items-start justify-between gap-3">
+                <div>
+                  <p className="text-[9px] uppercase tracking-[0.2em] text-[#6E6A63]">
+                    Added to your bag
+                  </p>
+                  <p className="mt-1 line-clamp-1 font-serif text-lg leading-tight">
+                    {bagToast.title}
+                  </p>
+                  <p className="mt-1 text-[11px] text-[#6E6A63]">
+                    Size {bagToast.size}
+                    {bagToast.colorName ? ` · ${bagToast.colorName}` : ''}
+                    {bagToast.quantity > 1 ? ` · Qty ${bagToast.quantity}` : ''}
+                  </p>
+                </div>
+                <button
+                  type="button"
+                  onClick={dismissBagToast}
+                  aria-label="Dismiss added to bag notice"
+                  className="flex h-7 w-7 shrink-0 items-center justify-center text-lg text-[#6E6A63] transition hover:text-[#141413]"
+                >
+                  ×
+                </button>
+              </div>
+              <div className="mt-3 flex gap-2">
+                <button
+                  type="button"
+                  onClick={() => openBag('bag')}
+                  className="flex-1 border border-[#141413]/25 px-3 py-2 text-[9px] font-semibold uppercase tracking-[0.16em] transition hover:bg-[#EDE7DC]"
+                >
+                  View Bag
+                </button>
+                <button
+                  type="button"
+                  onClick={() => openBag('checkout')}
+                  className="flex-1 bg-[#141413] px-3 py-2 text-[9px] font-semibold uppercase tracking-[0.16em] text-[#F5F1EA] transition hover:bg-[#343431]"
+                >
+                  Checkout
+                </button>
+              </div>
+            </div>
+          </div>
+        </div>
+      )}
+
+      {toast && (
+        <div className="fixed bottom-5 left-1/2 z-[80] -translate-x-1/2 bg-[#141413] px-5 py-2.5 text-xs tracking-wider text-[#F5F1EA] shadow-lg">
+          {toast.message}
+        </div>
+      )}
+    </div>
+  );
+};
+
+export default function App() {
+  const [isAdminRoute, setIsAdminRoute] = useState(isAdminPath);
+
+  useEffect(() => {
+    const syncRoute = () => setIsAdminRoute(isAdminPath());
+    window.addEventListener('popstate', syncRoute);
+    window.addEventListener('hashchange', syncRoute);
+    return () => {
+      window.removeEventListener('popstate', syncRoute);
+      window.removeEventListener('hashchange', syncRoute);
+    };
+  }, []);
+
+  if (isAdminRoute) {
+    return (
+      <Suspense fallback={<AdminFallback />}>
+        <AdminApp />
+      </Suspense>
+    );
+  }
+
+  return (
+    <StoreProvider>
+      <StorefrontContent />
+    </StoreProvider>
+  );
+}

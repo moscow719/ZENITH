@@ -1,0 +1,1157 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>استاند الملابس التفاعلي | Interactive Studio Clothing Rack</title>
+  <!-- Tailwind CSS -->
+  <script src="https://cdn.tailwindcss.com"></script>
+  <!-- Google Fonts: Tajawal & Cairo for Arabic + Playfair Display & Plus Jakarta Sans for English/Numbers -->
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Cairo:wght@400;500;600;700;800&family=Playfair+Display:ital,wght@0,500;0,700;1,500&family=Plus+Jakarta+Sans:wght@400;500;600;700&family=Tajawal:wght@400;500;700;800&display=swap" rel="stylesheet" />
+
+  <script>
+    tailwind.config = {
+      theme: {
+        extend: {
+          fontFamily: {
+            arabic: ['Tajawal', 'Cairo', 'sans-serif'],
+            editorial: ['Playfair Display', 'serif'],
+            sansEn: ['Plus Jakarta Sans', 'sans-serif'],
+          },
+          colors: {
+            studioBg: '#F7F6F2',
+            studioCard: '#EFECE6',
+            studioInk: '#18181B',
+            studioMuted: '#71717A',
+          },
+        },
+      },
+    };
+  </script>
+
+  <style>
+    body {
+      font-family: 'Tajawal', 'Cairo', sans-serif;
+      background-color: #F7F5F0;
+      color: #18181B;
+      overflow-x: hidden;
+      -webkit-tap-highlight-color: transparent;
+    }
+
+    .studio-rail {
+      background: linear-gradient(
+        180deg,
+        #E4E4E7 0%,
+        #FFFFFF 30%,
+        #A1A1AA 68%,
+        #52525B 100%
+      );
+      box-shadow:
+        0 8px 18px -2px rgba(24, 24, 27, 0.18),
+        0 1px 3px rgba(24, 24, 27, 0.25);
+    }
+
+    .wardrobe-stage {
+      perspective: 1400px;
+      transform-style: preserve-3d;
+    }
+
+    .closet-hanger {
+      position: absolute;
+      top: 0;
+      left: 50%;
+      transform-origin: 50% 4px;
+      transition:
+        transform 0.52s cubic-bezier(0.22, 1, 0.36, 1),
+        filter 0.42s ease,
+        opacity 0.42s ease;
+      will-change: transform, filter, opacity;
+    }
+
+    @keyframes closetPendulum {
+      0% { transform: rotate(0deg); }
+      26% { transform: rotate(var(--swing-deg, 2.8deg)); }
+      58% { transform: rotate(calc(var(--swing-deg, 2.8deg) * -0.55)); }
+      82% { transform: rotate(calc(var(--swing-deg, 2.8deg) * 0.22)); }
+      100% { transform: rotate(0deg); }
+    }
+
+    .garment-swing {
+      transform-origin: 50% 4px;
+      animation: closetPendulum 0.8s cubic-bezier(0.25, 0.46, 0.45, 0.94);
+    }
+
+    .drawer-backdrop {
+      transition: opacity 0.35s ease;
+    }
+
+    .drawer-panel {
+      transition: transform 0.4s cubic-bezier(0.16, 1, 0.3, 1);
+    }
+  </style>
+</head>
+<body class="bg-[#F7F5F0] text-studioInk antialiased selection:bg-stone-900 selection:text-stone-50">
+
+  <header class="sticky top-0 z-30 bg-[#F7F5F0]/90 backdrop-blur-md border-b border-stone-200/80">
+    <div class="max-w-7xl mx-auto px-4 sm:px-8 h-16 flex items-center justify-between">
+      <nav class="hidden md:flex items-center gap-7 text-xs font-bold tracking-wide text-stone-600">
+        <a href="#wardrobe-section" class="text-stone-950 border-b border-stone-950 pb-0.5">الرئيسية</a>
+        <a href="#wardrobe-section" class="hover:text-stone-950 transition">الدولاب التفاعلي</a>
+        <a href="#wardrobe-section" class="hover:text-stone-950 transition">وصل حديثاً</a>
+      </nav>
+
+      <div class="text-center">
+        <span class="font-editorial italic text-xl sm:text-2xl tracking-wider font-bold text-stone-950">
+          ATELIER WARDROBE
+        </span>
+      </div>
+
+      <div class="flex items-center gap-3">
+        <button
+          id="openCartDrawerBtn"
+          onclick="toggleCartDrawer(true)"
+          class="group flex items-center gap-2.5 px-3.5 py-2 rounded-full bg-white hover:bg-stone-900 text-stone-900 hover:text-white border border-stone-200/90 shadow-2xs transition-all duration-300 cursor-pointer"
+          aria-label="سلة التسوق"
+        >
+          <svg class="w-4 h-4 transition-transform group-hover:scale-110" fill="none" stroke="currentColor" stroke-width="1.8" viewBox="0 0 24 24">
+            <path stroke-linecap="round" stroke-linejoin="round" d="M15.75 10.5V6a3.75 3.75 0 10-7.5 0v4.5m11.356-1.993l1.263 12c.07.665-.45 1.243-1.119 1.243H4.25a1.125 1.125 0 01-1.12-1.243l1.264-12A1.125 1.125 0 015.513 7.5h12.974c.576 0 1.059.435 1.119 1.007z" />
+          </svg>
+          <span class="text-xs font-bold">السلة</span>
+          <span id="headerCartCount" class="font-sansEn text-[11px] font-bold w-5 h-5 rounded-full bg-stone-900 text-white group-hover:bg-white group-hover:text-stone-900 flex items-center justify-center transition">
+            0
+          </span>
+        </button>
+      </div>
+    </div>
+  </header>
+
+  <section class="relative overflow-hidden border-b border-stone-200/70 bg-[#EFECE6]">
+    <div class="max-w-7xl mx-auto px-4 sm:px-8 py-5 sm:py-7 flex flex-col sm:flex-row items-center justify-between gap-3">
+      <div class="text-center sm:text-right">
+        <p class="font-sansEn text-[10px] sm:text-[11px] uppercase tracking-[0.25em] text-stone-500 font-semibold">
+          INTERACTIVE CLOSET RACK • AUTUMN / WINTER
+        </p>
+        <h1 class="text-xl sm:text-2xl font-extrabold text-stone-900 mt-0.5">
+          مرّر الماوس على القطع داخل الدولاب لاستعراضها فوراً
+        </h1>
+      </div>
+      <div class="flex items-center gap-2 text-xs text-stone-700 bg-white/85 backdrop-blur-xs px-4 py-2 rounded-full border border-stone-200/80 shadow-2xs">
+        <span class="w-2 h-2 rounded-full bg-emerald-600 animate-pulse"></span>
+        <span>حرّك المؤشر يميناً ويساراً لتقليب الملابس تلقائياً</span>
+      </div>
+    </div>
+  </section>
+
+  <section id="wardrobe-section" class="relative pt-8 sm:pt-11 pb-16 sm:pb-20 select-none overflow-hidden">
+    <div class="pointer-events-none absolute top-12 left-1/2 -translate-x-1/2 w-[560px] h-[440px] rounded-full bg-white/90 blur-3xl"></div>
+
+    <div class="relative z-10 text-center px-4 mb-6 sm:mb-8">
+      <span class="font-sansEn text-[11px] uppercase tracking-[0.28em] text-stone-400 font-semibold block">
+        HOVER TO REVEAL FRONT VIEW
+      </span>
+      <h2 class="text-base sm:text-lg font-bold text-stone-800 mt-0.5">
+        دولاب العرض التفاعلي — قف بالماوس على أي شماعة لإبراز وش القطعة
+      </h2>
+    </div>
+
+    <div class="relative max-w-6xl mx-auto px-2 sm:px-6">
+      <div class="relative rounded-3xl bg-gradient-to-b from-[#EAE6DD]/75 via-[#F3F0E9]/60 to-transparent border-t border-x border-stone-300/60 pt-7 sm:pt-9 pb-6">
+        
+        <div class="relative w-full h-[10px] sm:h-[12px] studio-rail z-30">
+          <div class="w-full h-[2px] bg-white/80"></div>
+          <div class="absolute left-3 sm:left-5 top-1/2 -translate-y-1/2 w-3.5 h-6 rounded-sm bg-zinc-800 shadow-md"></div>
+          <div class="absolute right-3 sm:right-5 top-1/2 -translate-y-1/2 w-3.5 h-6 rounded-sm bg-zinc-800 shadow-md"></div>
+        </div>
+
+        <div
+          id="wardrobeStage"
+          class="wardrobe-stage relative w-full h-[355px] sm:h-[420px] md:h-[450px] overflow-visible z-20"
+        >
+        </div>
+
+        <div class="relative z-30 max-w-md mx-auto px-6 mt-3">
+          <div class="flex items-center justify-between text-[11px] text-stone-400 font-semibold mb-1.5">
+            <span>القطعة <span id="progressCurrentIdx" class="font-sansEn text-stone-900 font-bold">4</span> من <span id="progressTotalIdx" class="font-sansEn">8</span></span>
+            <span class="font-sansEn tracking-wider uppercase text-[10px]">SLIDE HOVER</span>
+          </div>
+          <div class="w-full h-1.5 bg-stone-200/90 rounded-full overflow-hidden p-0.5">
+            <div
+              id="wardrobeProgressBar"
+              class="h-full bg-stone-900 rounded-full transition-all duration-300 ease-out"
+              style="width: 50%;"
+            ></div>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <div id="spotlightDetails" class="relative z-30 max-w-2xl mx-auto px-4 mt-4 sm:mt-5">
+      <div class="bg-white/95 backdrop-blur-md border border-stone-200/90 rounded-3xl p-5 sm:p-6 shadow-xl shadow-stone-900/5 transition-all duration-300">
+        <div class="flex flex-col sm:flex-row items-center justify-between gap-4 text-center sm:text-right">
+          
+          <div class="space-y-1">
+            <div class="inline-flex items-center gap-2 px-2.5 py-0.5 rounded-full bg-stone-100 border border-stone-200/80">
+              <span id="activeCategoryAr" class="text-[11px] font-bold text-stone-700">ستريت وير فاخر</span>
+              <span class="text-stone-300">•</span>
+              <span id="activeCategoryEn" class="font-sansEn text-[10px] uppercase tracking-widest text-stone-500 font-semibold">HEAVYWEIGHT FLEECE</span>
+            </div>
+
+            <h3 id="activeTitleAr" class="text-xl sm:text-2xl font-extrabold text-stone-950 tracking-tight pt-0.5">
+              هودي أخضر غامق مطبوع
+            </h3>
+            <p id="activeTitleEn" class="font-editorial italic text-xs sm:text-sm text-stone-500">
+              Forest Green Studio Hoodie
+            </p>
+          </div>
+
+          <div class="flex flex-col items-center sm:items-end shrink-0 gap-2">
+            <div class="flex items-baseline gap-1.5">
+              <span id="activePrice" class="font-sansEn text-2xl font-extrabold text-stone-950">1,850</span>
+              <span class="text-xs font-bold text-stone-500">ج.م</span>
+            </div>
+            <div id="activeSizesBadge" class="flex items-center gap-1 font-sansEn text-[11px] text-stone-600">
+            </div>
+          </div>
+        </div>
+
+        <div class="mt-4 pt-4 border-t border-stone-100 flex flex-wrap items-center justify-center sm:justify-between gap-3">
+          <div id="activeColorDots" class="flex items-center gap-2 text-xs text-stone-500">
+          </div>
+
+          <div class="flex items-center gap-2.5">
+            <button
+              onclick="quickAddCurrent()"
+              class="px-5 py-2.5 rounded-full bg-stone-950 hover:bg-stone-800 text-white text-xs sm:text-sm font-bold shadow-sm transition-all duration-200 flex items-center gap-2 cursor-pointer"
+            >
+              <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+                <path stroke-linecap="round" stroke-linejoin="round" d="M12 4.5v15m7.5-7.5h-15" />
+              </svg>
+              <span>أضف للسلة</span>
+            </button>
+
+            <button
+              onclick="openProductDrawer(activeIndex)"
+              class="px-4 py-2.5 rounded-full bg-stone-100 hover:bg-stone-200/80 text-stone-900 text-xs sm:text-sm font-bold transition cursor-pointer"
+            >
+              اختيار المقاس واللون
+            </button>
+          </div>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <div id="productDrawer" class="fixed inset-0 z-50 hidden">
+    <div
+      id="productDrawerBackdrop"
+      onclick="closeProductDrawer()"
+      class="drawer-backdrop fixed inset-0 bg-stone-950/45 backdrop-blur-xs opacity-0"
+    ></div>
+
+    <aside
+      id="productDrawerPanel"
+      class="drawer-panel fixed top-0 left-0 h-full w-full max-w-md bg-[#F7F5F0] shadow-2xl border-r border-stone-200 flex flex-col justify-between -translate-x-full z-10 overflow-y-auto"
+    >
+      <div>
+        <div class="sticky top-0 z-20 bg-[#F7F5F0]/95 backdrop-blur-md px-6 py-4 border-b border-stone-200/80 flex items-center justify-between">
+          <div>
+            <span class="font-sansEn text-[10px] uppercase tracking-[0.22em] text-stone-400 font-semibold block">
+              GARMENT SPECIFICATION
+            </span>
+            <span class="text-sm font-extrabold text-stone-900">تفاصيل القطعة</span>
+          </div>
+          <button
+            onclick="closeProductDrawer()"
+            aria-label="إغلاق"
+            class="w-9 h-9 rounded-full bg-white hover:bg-stone-900 text-stone-800 hover:text-white border border-stone-200 flex items-center justify-center transition cursor-pointer"
+          >
+            <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+              <path stroke-linecap="round" stroke-linejoin="round" d="M6 18L18 6M6 6l12 12" />
+            </svg>
+          </button>
+        </div>
+
+        <div class="relative bg-[#EFECE6] pt-4 pb-8 px-6 border-b border-stone-200/80 flex flex-col items-center">
+          <div class="w-48 h-2 studio-rail rounded-full mb-0"></div>
+          <div id="drawerGarmentPreview" class="w-56 sm:w-64 -mt-1">
+          </div>
+          <span id="drawerSkuBadge" class="mt-2 font-sansEn text-[11px] text-stone-500 tracking-wider">
+            REF. 4092/710
+          </span>
+        </div>
+
+        <div class="p-6 space-y-5">
+          <div>
+            <div class="flex items-center justify-between gap-2">
+              <span id="drawerCategory" class="text-xs font-bold text-stone-500">هوديز شتوي</span>
+              <span class="px-2.5 py-0.5 rounded-full bg-emerald-100 text-emerald-800 text-[11px] font-bold">
+                متوفر في الاستوديو
+              </span>
+            </div>
+            <h4 id="drawerTitleAr" class="text-2xl font-extrabold text-stone-950 mt-1">
+              هودي أخضر غامق مطبوع
+            </h4>
+            <p id="drawerTitleEn" class="font-editorial italic text-sm text-stone-500">
+              Forest Green Studio Hoodie
+            </p>
+            <p id="drawerPrice" class="font-sansEn text-2xl font-bold text-stone-950 mt-3">
+              1,850 ج.م
+            </p>
+          </div>
+
+          <p id="drawerDesc" class="text-sm text-stone-600 leading-relaxed">
+            وصف تفصيلي للقطعة ونوع القماش والقصة.
+          </p>
+
+          <div>
+            <div class="flex items-center justify-between mb-2">
+              <span class="text-xs font-bold text-stone-800">اللون المختار:</span>
+              <span id="drawerSelectedColorName" class="text-xs text-stone-500 font-semibold">أخضر غابات</span>
+            </div>
+            <div id="drawerColorSwatches" class="flex items-center gap-3">
+            </div>
+          </div>
+
+          <div>
+            <div class="flex items-center justify-between mb-2">
+              <span class="text-xs font-bold text-stone-800">المقاس (Size):</span>
+              <span class="text-[11px] text-stone-400">قصة مريحة قياسية</span>
+            </div>
+            <div id="drawerSizeButtons" class="grid grid-cols-4 gap-2.5 font-sansEn">
+            </div>
+          </div>
+
+          <div class="p-3.5 rounded-2xl bg-white border border-stone-200/80 text-xs text-stone-600 space-y-1.5">
+            <div class="flex justify-between">
+              <span class="text-stone-400">الخامة:</span>
+              <span id="drawerFabric" class="font-bold text-stone-800">قطن عضوي ثقيل 420 GSM</span>
+            </div>
+            <div class="flex justify-between">
+              <span class="text-stone-400">الشحن والاستبدال:</span>
+              <span class="font-bold text-stone-800">توصيل خلال 48 ساعة • استبدال مجاني</span>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <div class="sticky bottom-0 bg-[#F7F5F0]/95 backdrop-blur-md p-5 border-t border-stone-200">
+        <button
+          onclick="confirmAddToCart()"
+          class="w-full py-3.5 px-6 rounded-full bg-stone-950 hover:bg-stone-800 text-white font-bold text-sm shadow-lg transition flex items-center justify-center gap-2.5 cursor-pointer"
+        >
+          <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+            <path stroke-linecap="round" stroke-linejoin="round" d="M15.75 10.5V6a3.75 3.75 0 10-7.5 0v4.5m11.356-1.993l1.263 12c.07.665-.45 1.243-1.119 1.243H4.25a1.125 1.125 0 01-1.12-1.243l1.264-12A1.125 1.125 0 015.513 7.5h12.974c.576 0 1.059.435 1.119 1.007z" />
+          </svg>
+          <span>أضف إلى حقيبة التسوق</span>
+          <span class="text-stone-400">•</span>
+          <span id="drawerCtaPrice" class="font-sansEn">1,850 ج.م</span>
+        </button>
+      </div>
+    </aside>
+  </div>
+
+  <div id="cartDrawer" class="fixed inset-0 z-50 hidden">
+    <div
+      id="cartDrawerBackdrop"
+      onclick="toggleCartDrawer(false)"
+      class="drawer-backdrop fixed inset-0 bg-stone-950/45 backdrop-blur-xs opacity-0"
+    ></div>
+    <aside
+      id="cartDrawerPanel"
+      class="drawer-panel fixed top-0 left-0 h-full w-full max-w-sm bg-[#F7F5F0] shadow-2xl border-r border-stone-200 flex flex-col justify-between -translate-x-full z-10"
+    >
+      <div class="p-6 border-b border-stone-200 flex items-center justify-between">
+        <div>
+          <h4 class="text-lg font-extrabold text-stone-950">حقيبة التسوق</h4>
+          <p class="text-xs text-stone-500">القطع المختارة من الدولاب</p>
+        </div>
+        <button
+          onclick="toggleCartDrawer(false)"
+          class="w-9 h-9 rounded-full bg-white hover:bg-stone-900 text-stone-800 hover:text-white border border-stone-200 flex items-center justify-center transition cursor-pointer"
+        >
+          ✕
+        </button>
+      </div>
+
+      <div id="cartItemsList" class="flex-1 overflow-y-auto p-6 space-y-3">
+      </div>
+
+      <div class="p-6 bg-white border-t border-stone-200 space-y-3">
+        <div class="flex items-center justify-between text-sm">
+          <span class="text-stone-500 font-semibold">الإجمالي التقديري:</span>
+          <span id="cartTotalAmount" class="font-sansEn text-lg font-extrabold text-stone-950">0 ج.م</span>
+        </div>
+        <button
+          onclick="checkoutDemo()"
+          class="w-full py-3 rounded-full bg-stone-950 hover:bg-stone-800 text-white text-sm font-bold transition cursor-pointer"
+        >
+          إتمام الطلب
+        </button>
+      </div>
+    </aside>
+  </div>
+
+  <div
+    id="studioToast"
+    class="fixed bottom-6 right-6 z-50 transform translate-y-24 opacity-0 transition-all duration-300 pointer-events-none"
+  >
+    <div class="bg-stone-950 text-white px-5 py-3 rounded-full shadow-2xl border border-white/10 flex items-center gap-3 text-xs sm:text-sm font-bold">
+      <span class="w-2 h-2 rounded-full bg-emerald-400"></span>
+      <span id="studioToastText">تمت الإضافة للسلة</span>
+    </div>
+  </div>
+
+  <script>
+    const garments = [
+      {
+        id: 'g1',
+        type: 'dress',
+        titleAr: 'فستان ميدي بليسيه رمادي',
+        titleEn: 'Pleated Dove Midi Dress',
+        categoryAr: 'فساتين ستوديو',
+        categoryEn: 'EDITORIAL DRESSES',
+        price: 2150,
+        sku: 'REF. 3081/402',
+        fabric: 'كريب حريري انسيابي 100%',
+        desc: 'فستان ميدي بقصة انسيابية مع ثنيات ناعمة وحزام خصر رفيع، مصمم ليمنح حركة طبيعية وأناقة هادئة طوال اليوم.',
+        sizes: ['S', 'M', 'L', 'XL'],
+        colors: [
+          { name: 'رمادي لؤلؤي', hex: '#B9BEC4', accent: '#8E959E' },
+          { name: 'بيج رملي', hex: '#D8CFC2', accent: '#B4A795' },
+          { name: 'أسود فحمي', hex: '#262629', accent: '#121214' }
+        ],
+        graphicText: ''
+      },
+      {
+        id: 'g2',
+        type: 'coat',
+        titleAr: 'معطف ترينش طويل داكن',
+        titleEn: 'Tailored Charcoal Trench Coat',
+        categoryAr: 'معاطف وجواكت',
+        categoryEn: 'OUTERWEAR',
+        price: 3450,
+        sku: 'REF. 8120/901',
+        fabric: 'صوف مخلوط وجبردين مبطن',
+        desc: 'معطف طويل بقصة كتف محددة وأزرار أمامية مخفية، مثالي للتنسيق فوق القطع اليومية لإطلالة مينيمال فاخرة.',
+        sizes: ['S', 'M', 'L', 'XL'],
+        colors: [
+          { name: 'فحمي داكن', hex: '#232629', accent: '#111315' },
+          { name: 'جملي دافئ', hex: '#A68363', accent: '#7D6045' },
+          { name: 'زيتي عميق', hex: '#38463B', accent: '#232D25' }
+        ],
+        graphicText: ''
+      },
+      {
+        id: 'g3',
+        type: 'overshirt',
+        titleAr: 'جاكيت قميص كتان بيج',
+        titleEn: 'Linen Blend Utility Overshirt',
+        categoryAr: 'قمصان وجواكت خفيفة',
+        categoryEn: 'ESSENTIAL LAYERS',
+        price: 1690,
+        sku: 'REF. 5514/215',
+        fabric: 'كتان طبيعي وقطن ناعم',
+        desc: 'أوفرشيرت عملي بأزرار أمامية وجيب صدر بتفصيل دقيق، يجمع بين خفة القميص وهيكل الجاكيت الخفيف.',
+        sizes: ['S', 'M', 'L', 'XL'],
+        colors: [
+          { name: 'بيج شوفان', hex: '#DED7C8', accent: '#B8AF9E' },
+          { name: 'أبيض عاجي', hex: '#F0EDE6', accent: '#CFCAC0' },
+          { name: 'كحلي ليلي', hex: '#232F42', accent: '#151D29' }
+        ],
+        graphicText: ''
+      },
+      {
+        id: 'g4',
+        type: 'hoodie',
+        titleAr: 'هودي أخضر غامق مطبوع',
+        titleEn: 'Forest Green Studio Hoodie',
+        categoryAr: 'ستريت وير فاخر',
+        categoryEn: 'HEAVYWEIGHT FLEECE',
+        price: 1850,
+        sku: 'REF. 4092/710',
+        fabric: 'قطن عضوي ثقيل 440 GSM',
+        desc: 'هودي بقصة Boxy مريحة من القطن الثقيل المصبوغ بعناية مع طباعة صدر بارزة وغطاء رأس مزدوج الطبقة.',
+        sizes: ['S', 'M', 'L', 'XL'],
+        colors: [
+          { name: 'أخضر غابات', hex: '#1F3A32', accent: '#12241F' },
+          { name: 'أسود مطفي', hex: '#1E1E20', accent: '#0F0F10' },
+          { name: 'رمادي حجري', hex: '#9A9893', accent: '#75736E' }
+        ],
+        graphicText: 'STUDIO'
+      },
+      {
+        id: 'g5',
+        type: 'tee',
+        titleAr: 'تيشيرت قطن ثقيل أسود',
+        titleEn: 'Reign Heavyweight Boxy Tee',
+        categoryAr: 'أساسيات الاستوديو',
+        categoryEn: 'CORE TEES',
+        price: 890,
+        sku: 'REF. 1190/800',
+        fabric: 'قطن مصري 280 GSM',
+        desc: 'تيشيرت بقصة عصرية وياقة دائرية متماسكة لا تتمدد مع الغسيل، مزود بطباعة مينيمال في المنتصف.',
+        sizes: ['S', 'M', 'L', 'XL'],
+        colors: [
+          { name: 'أسود حالك', hex: '#1C1C1E', accent: '#0D0D0E' },
+          { name: 'أبيض ناصع', hex: '#F3F2EE', accent: '#D5D3CC' },
+          { name: 'بني إسبريسو', hex: '#463730', accent: '#2E231E' }
+        ],
+        graphicText: 'ATELIER'
+      },
+      {
+        id: 'g6',
+        type: 'sweater',
+        titleAr: 'سويت شيرت موف هادئ بسحاب',
+        titleEn: 'Dusty Mauve Quarter-Zip Pullover',
+        categoryAr: 'تريكو وسويت شيرت',
+        categoryEn: 'KNITWEAR & FLEECE',
+        price: 1750,
+        sku: 'REF. 6230/512',
+        fabric: 'قطن تيري ناعم الملمس',
+        desc: 'سويت شيرت بياقة عالية وسحاب معدني قصير مع خط عرضي بلون متباين، يمنح دفئاً وأناقة هادئة.',
+        sizes: ['S', 'M', 'L', 'XL'],
+        colors: [
+          { name: 'موف ترابي', hex: '#B99DA6', accent: '#947881' },
+          { name: 'رمادي فاتح', hex: '#CBCBC9', accent: '#A3A3A0' },
+          { name: 'أزرق ضبابي', hex: '#7D92A6', accent: '#5D7185' }
+        ],
+        graphicText: ''
+      },
+      {
+        id: 'g7',
+        type: 'jacket',
+        titleAr: 'جاكيت صوف قصير كحلي',
+        titleEn: 'Cropped Navy Wool Blouson',
+        categoryAr: 'جواكت موسمية',
+        categoryEn: 'TAILORED OUTERWEAR',
+        price: 2790,
+        sku: 'REF. 9015/604',
+        fabric: 'صوف إيطالي مبطن بالساتان',
+        desc: 'جاكيت قصير بياقة كلاسيكية وسحاب معدني مخفي، يمنح قواماً مرتباً وسهولة في التنسيق فوق القمصان والتيشيرتات.',
+        sizes: ['S', 'M', 'L', 'XL'],
+        colors: [
+          { name: 'كحلي داكن', hex: '#1E293B', accent: '#0F172A' },
+          { name: 'بني كاكاو', hex: '#5C4438', accent: '#3E2D24' },
+          { name: 'رمادي دخاني', hex: '#52525B', accent: '#3F3F46' }
+        ],
+        graphicText: ''
+      },
+      {
+        id: 'g8',
+        type: 'trousers',
+        titleAr: 'بنطلون قماش واسع الساق',
+        titleEn: 'Pleated Wide-Leg Tailored Trousers',
+        categoryAr: 'بناطيل مفصّلة',
+        categoryEn: 'TAILORED TROUSERS',
+        price: 1920,
+        sku: 'REF. 7402/318',
+        fabric: 'فيسكوز وصوف خفيف مقاوم للتجعد',
+        desc: 'بنطلون بكسرات أمامية مزدوجة وقصة أرجل واسعة وانسيابية، معلق بشماعة مشابك معدنية مخصصة.',
+        sizes: ['S', 'M', 'L', 'XL'],
+        colors: [
+          { name: 'زيتي رمادي', hex: '#6F7568', accent: '#52574C' },
+          { name: 'بيج حجري', hex: '#CFC6B6', accent: '#ABA190' },
+          { name: 'أسود كلاسيك', hex: '#222224', accent: '#101012' }
+        ],
+        graphicText: ''
+      }
+    ];
+
+    function buildGarmentHangerSVG(item, colorObj, uidSuffix = '') {
+      const fill = colorObj.hex;
+      const shade = colorObj.accent;
+      const isLight = ['#F0EDE6', '#F3F2EE', '#DED7C8', '#CBCBC9'].includes(fill);
+      const textFill = isLight ? '#18181B' : '#F4F4F5';
+      const strokeSubtle = isLight ? 'rgba(0,0,0,0.14)' : 'rgba(255,255,255,0.16)';
+      const gradId = `grad-${item.id}-${uidSuffix}`;
+      const shadowId = `drop-${item.id}-${uidSuffix}`;
+
+      const hangerTopSVG = `
+        <path d="M120 2 C127 2, 131 7, 131 13 C131 19, 120 21, 120 28"
+              fill="none" stroke="#52525B" stroke-width="3.2" stroke-linecap="round"/>
+        <path d="M120 2 C126 2, 130 6, 130 12"
+              fill="none" stroke="#E4E4E7" stroke-width="1.1" stroke-linecap="round"/>
+        <rect x="117.5" y="25" width="5" height="5" rx="1.5" fill="#71717A"/>
+        <path d="M120 29 C102 29, 76 41, 56 50 C52 52, 53 56, 58 56 L182 56 C187 56, 188 52, 184 50 C164 41, 138 29, 120 29 Z"
+              fill="#27272A"/>
+        <path d="M120 30.5 C104 30.5, 80 41.5, 62 50 L178 50 C160 41.5, 136 30.5, 120 30.5 Z"
+              fill="#3F3F46" opacity="0.55"/>
+      `;
+
+      let garmentBodySVG = '';
+
+      switch (item.type) {
+        case 'hoodie':
+          garmentBodySVG = `
+            <path d="M93 46 Q120 24 147 46 Q142 64 120 66 Q98 64 93 46 Z" fill="${shade}" />
+            <path d="M97 48 Q120 32 143 48 Q138 62 120 63 Q102 62 97 48 Z" fill="${fill}" stroke="${strokeSubtle}" stroke-width="1"/>
+            <path d="M94 46 L52 62 L32 178 L54 183 L69 102 L68 232 L172 232 L171 102 L186 183 L208 178 L188 62 L146 46 Q120 62 94 46 Z"
+                  fill="url(#${gradId})" stroke="${strokeSubtle}" stroke-width="1" stroke-linejoin="round"/>
+            <rect x="68" y="220" width="104" height="12" rx="2" fill="${shade}" opacity="0.75"/>
+            <path d="M33 170 L55 175 L54 183 L32 178 Z" fill="${shade}" opacity="0.8"/>
+            <path d="M207 170 L185 175 L186 183 L208 178 Z" fill="${shade}" opacity="0.8"/>
+            <path d="M86 168 L154 168 L161 214 L79 214 Z" fill="${shade}" opacity="0.28" stroke="${strokeSubtle}" stroke-width="1"/>
+            <path d="M111 58 L110 92" stroke="${textFill}" stroke-width="2" stroke-linecap="round" opacity="0.75"/>
+            <path d="M129 58 L130 92" stroke="${textFill}" stroke-width="2" stroke-linecap="round" opacity="0.75"/>
+            <text x="120" y="122" text-anchor="middle" fill="${textFill}" font-family="'Plus Jakarta Sans', sans-serif" font-weight="800" font-size="16" letter-spacing="3.5" opacity="0.9">${item.graphicText}</text>
+            <text x="120" y="135" text-anchor="middle" fill="${textFill}" font-family="'Plus Jakarta Sans', sans-serif" font-weight="500" font-size="6.5" letter-spacing="2" opacity="0.6">COLLECTION 26</text>
+          `;
+          break;
+
+        case 'coat':
+          garmentBodySVG = `
+            <path d="M96 44 L120 56 L144 44 L152 60 L120 112 L88 60 Z" fill="${shade}" />
+            <path d="M95 45 L50 61 L30 198 L52 202 L68 106 L64 292 L176 292 L172 106 L188 202 L210 198 L190 61 L145 45 L120 96 Z"
+                  fill="url(#${gradId})" stroke="${strokeSubtle}" stroke-width="1" stroke-linejoin="round"/>
+            <line x1="120" y1="96" x2="120" y2="292" stroke="${strokeSubtle}" stroke-width="1.2"/>
+            <circle cx="113" cy="122" r="2.6" fill="${textFill}" opacity="0.5"/>
+            <circle cx="113" cy="156" r="2.6" fill="${textFill}" opacity="0.5"/>
+            <circle cx="113" cy="190" r="2.6" fill="${textFill}" opacity="0.5"/>
+            <path d="M84 120 Q82 205 80 290" fill="none" stroke="${shade}" stroke-width="2" opacity="0.35"/>
+            <path d="M156 120 Q158 205 160 290" fill="none" stroke="${shade}" stroke-width="2" opacity="0.35"/>
+          `;
+          break;
+
+        case 'jacket':
+          garmentBodySVG = `
+            <path d="M95 44 L120 58 L145 44 L150 62 L120 68 L90 62 Z" fill="${shade}"/>
+            <path d="M95 45 L50 62 L32 180 L54 184 L69 104 L69 218 L171 218 L171 104 L186 184 L208 180 L190 62 L145 45 Q120 58 95 45 Z"
+                  fill="url(#${gradId})" stroke="${strokeSubtle}" stroke-width="1" stroke-linejoin="round"/>
+            <line x1="120" y1="62" x2="120" y2="218" stroke="#A1A1AA" stroke-width="1.8"/>
+            <rect x="69" y="205" width="102" height="13" rx="2" fill="${shade}" opacity="0.8"/>
+          `;
+          break;
+
+        case 'dress':
+          garmentBodySVG = `
+            <line x1="94" y1="45" x2="92" y2="68" stroke="${shade}" stroke-width="3"/>
+            <line x1="146" y1="45" x2="148" y2="68" stroke="${shade}" stroke-width="3"/>
+            <path d="M88 66 Q120 76 152 66 L156 126 L184 288 Q120 298 56 288 L84 126 Z"
+                  fill="url(#${gradId})" stroke="${strokeSubtle}" stroke-width="1" stroke-linejoin="round"/>
+            <rect x="84" y="122" width="72" height="7" rx="2" fill="${shade}" opacity="0.65"/>
+            <path d="M96 130 L82 289 M108 130 L102 291 M120 130 L120 292 M132 130 L138 291 M144 130 L158 289"
+                  stroke="${shade}" stroke-width="1.4" opacity="0.4"/>
+          `;
+          break;
+
+        case 'overshirt':
+          garmentBodySVG = `
+            <path d="M96 44 L120 58 L144 44 L148 62 L120 68 L92 62 Z" fill="${shade}"/>
+            <path d="M95 45 L51 61 L33 184 L55 188 L69 104 L69 236 L171 236 L171 104 L185 188 L207 184 L189 61 L145 45 Q120 58 95 45 Z"
+                  fill="url(#${gradId})" stroke="${strokeSubtle}" stroke-width="1" stroke-linejoin="round"/>
+            <line x1="120" y1="62" x2="120" y2="236" stroke="${strokeSubtle}" stroke-width="1.2"/>
+            <circle cx="120" cy="84" r="2.2" fill="${shade}"/>
+            <circle cx="120" cy="114" r="2.2" fill="${shade}"/>
+            <circle cx="120" cy="144" r="2.2" fill="${shade}"/>
+            <circle cx="120" cy="174" r="2.2" fill="${shade}"/>
+            <circle cx="120" cy="204" r="2.2" fill="${shade}"/>
+            <rect x="132" y="92" width="26" height="30" rx="2" fill="${shade}" opacity="0.22" stroke="${strokeSubtle}" stroke-width="1"/>
+          `;
+          break;
+
+        case 'tee':
+          garmentBodySVG = `
+            <path d="M95 45 Q120 66 145 45 L142 53 Q120 72 98 53 Z" fill="${shade}"/>
+            <path d="M95 45 L46 64 L36 116 L67 124 L69 102 L69 232 L171 232 L171 102 L173 124 L204 116 L194 64 L145 45 Q120 66 95 45 Z"
+                  fill="url(#${gradId})" stroke="${strokeSubtle}" stroke-width="1" stroke-linejoin="round"/>
+            <text x="120" y="122" text-anchor="middle" fill="${textFill}" font-family="'Playfair Display', serif" font-style="italic" font-weight="700" font-size="18" letter-spacing="1.5" opacity="0.92">${item.graphicText}</text>
+            <line x1="98" y1="131" x2="142" y2="131" stroke="${textFill}" stroke-width="0.8" opacity="0.4"/>
+          `;
+          break;
+
+        case 'sweater':
+          garmentBodySVG = `
+            <path d="M96 42 L144 42 L146 58 L94 58 Z" fill="${shade}"/>
+            <path d="M95 46 L52 62 L33 182 L55 186 L69 104 L69 230 L171 230 L171 104 L185 186 L207 182 L188 62 L145 46 Z"
+                  fill="url(#${gradId})" stroke="${strokeSubtle}" stroke-width="1" stroke-linejoin="round"/>
+            <rect x="69" y="108" width="102" height="7" fill="#F7F5F0" opacity="0.85"/>
+            <line x1="120" y1="44" x2="120" y2="94" stroke="#E4E4E7" stroke-width="2.2"/>
+            <rect x="117.5" y="90" width="5" height="8" rx="1" fill="#A1A1AA"/>
+            <rect x="69" y="218" width="102" height="12" fill="${shade}" opacity="0.7"/>
+          `;
+          break;
+
+        case 'trousers':
+          garmentBodySVG = `
+            <rect x="78" y="54" width="6" height="12" rx="1" fill="#71717A"/>
+            <rect x="156" y="54" width="6" height="12" rx="1" fill="#71717A"/>
+            <rect x="74" y="64" width="92" height="14" rx="2" fill="${shade}" stroke="${strokeSubtle}" stroke-width="1"/>
+            <path d="M74 78 L166 78 L174 286 L128 286 L120 142 L112 286 L66 286 Z"
+                  fill="url(#${gradId})" stroke="${strokeSubtle}" stroke-width="1" stroke-linejoin="round"/>
+            <line x1="94" y1="84" x2="90" y2="284" stroke="${shade}" stroke-width="1.5" opacity="0.45"/>
+            <line x1="146" y1="84" x2="150" y2="284" stroke="${shade}" stroke-width="1.5" opacity="0.45"/>
+            <path d="M120 78 L120 132 Q116 136 114 136" fill="none" stroke="${shade}" stroke-width="1.3" opacity="0.6"/>
+          `;
+          break;
+      }
+
+      return `
+        <svg viewBox="0 0 240 315" class="w-full h-auto overflow-visible select-none pointer-events-none">
+          <defs>
+            <linearGradient id="${gradId}" x1="0%" y1="0%" x2="100%" y2="15%">
+              <stop offset="0%" stop-color="${fill}" />
+              <stop offset="55%" stop-color="${fill}" />
+              <stop offset="100%" stop-color="${shade}" />
+            </linearGradient>
+            <filter id="${shadowId}" x="-20%" y="-10%" width="140%" height="130%">
+              <feDropShadow dx="0" dy="14" stdDeviation="10" flood-color="#18181B" flood-opacity="0.22" />
+            </filter>
+          </defs>
+          ${hangerTopSVG}
+          <g filter="url(#${shadowId})">
+            ${garmentBodySVG}
+          </g>
+        </svg>
+      `;
+    }
+
+    let activeIndex = 3;
+    let drawerItemIndex = 3;
+    let selectedDrawerSize = 'M';
+    let selectedDrawerColorIdx = 0;
+    let cart = [];
+
+    const wardrobeStage = document.getElementById('wardrobeStage');
+
+    function getWardrobeMetrics() {
+      const vw = window.innerWidth;
+      if (vw < 640) {
+        return {
+          cardWidth: 165,
+          overlapGap: 34,
+          partingPush: 62
+        };
+      }
+      if (vw < 1024) {
+        return {
+          cardWidth: 215,
+          overlapGap: 58,
+          partingPush: 88
+        };
+      }
+      return {
+        cardWidth: 245,
+        overlapGap: 76,
+        partingPush: 112
+      };
+    }
+
+    function renderWardrobeCloset() {
+      const { cardWidth } = getWardrobeMetrics();
+      document.getElementById('progressTotalIdx').textContent = garments.length;
+
+      wardrobeStage.innerHTML = garments
+        .map((item, idx) => {
+          const defaultColor = item.colors[0];
+          return `
+            <div
+              data-index="${idx}"
+              onmouseenter="activateGarment(${idx})"
+              onclick="openProductDrawer(${idx})"
+              class="closet-hanger cursor-pointer group"
+              style="width: ${cardWidth}px; margin-left: ${-cardWidth / 2}px;"
+            >
+              <div class="garment-visual w-full">
+                ${buildGarmentHangerSVG(item, defaultColor, `closet-${idx}`)}
+              </div>
+
+              <div class="hanger-front-tag opacity-0 pointer-events-none transition-all duration-300 -mt-3 flex justify-center">
+                <span class="px-3 py-1 rounded-full bg-stone-950/90 text-white text-[11px] font-bold shadow-md backdrop-blur-xs whitespace-nowrap">
+                  ${item.titleAr} • ${item.price.toLocaleString('en-US')} ج.م
+                </span>
+              </div>
+            </div>
+          `;
+        })
+        .join('');
+
+      updateClosetPositions(false, 0);
+      updateSpotlightInfo();
+    }
+
+    function updateClosetPositions(triggerSwing = true, direction = 1) {
+      const { cardWidth, overlapGap, partingPush } = getWardrobeMetrics();
+      const total = garments.length;
+      const centerMid = (total - 1) / 2;
+      const nodes = wardrobeStage.querySelectorAll('.closet-hanger');
+
+      nodes.forEach((node, idx) => {
+        node.style.width = `${cardWidth}px`;
+        node.style.marginLeft = `${-cardWidth / 2}px`;
+
+        const diff = idx - activeIndex;
+        const absDiff = Math.abs(diff);
+
+        // Tight overlapping baseline like packed hangers in a wardrobe (RTL: index 0 on right, higher index on left)
+        let xOffset = (centerMid - idx) * overlapGap;
+
+        // Part neighboring garments left & right so the hovered garment's full front is completely unobstructed
+        if (diff < 0) {
+          xOffset += partingPush;
+        } else if (diff > 0) {
+          xOffset -= partingPush;
+        }
+
+        const frontTag = node.querySelector('.hanger-front-tag');
+
+        if (diff === 0) {
+          // Active hovered garment rotates straight forward to show its full front face
+          node.style.transform = `translate3d(${xOffset}px, 6px, 90px) rotateY(0deg) scale(1.13)`;
+          node.style.zIndex = '50';
+          node.style.opacity = '1';
+          node.style.filter = 'brightness(1) drop-shadow(0 22px 28px rgba(24,24,27,0.18))';
+          if (frontTag) {
+            frontTag.classList.remove('opacity-0', 'translate-y-1');
+            frontTag.classList.add('opacity-100', 'translate-y-0');
+          }
+        } else {
+          // Packed wardrobe garments angle sideways in 3D perspective overlapping one another
+          const sideSign = diff > 0 ? 1 : -1;
+          const rotateYAngle = sideSign * Math.min(44, 28 + absDiff * 4);
+          const scaleVal = Math.max(0.84, 0.94 - absDiff * 0.02);
+          const brightnessVal = Math.max(0.76, 0.92 - absDiff * 0.03);
+
+          node.style.transform = `translate3d(${xOffset}px, 0px, ${-absDiff * 18}px) rotateY(${rotateYAngle}deg) scale(${scaleVal})`;
+          node.style.zIndex = `${30 - absDiff}`;
+          node.style.opacity = '0.96';
+          node.style.filter = `brightness(${brightnessVal})`;
+          if (frontTag) {
+            frontTag.classList.add('opacity-0', 'translate-y-1');
+            frontTag.classList.remove('opacity-100', 'translate-y-0');
+          }
+        }
+
+        if (triggerSwing && absDiff <= 2) {
+          const visual = node.querySelector('.garment-visual');
+          visual.classList.remove('garment-swing');
+          void visual.offsetWidth;
+          const swingDeg = (direction >= 0 ? 2.6 : -2.6) * (diff === 0 ? 1.15 : 0.65);
+          visual.style.setProperty('--swing-deg', `${swingDeg}deg`);
+          visual.classList.add('garment-swing');
+        }
+      });
+
+      document.getElementById('progressCurrentIdx').textContent = activeIndex + 1;
+      const pct = ((activeIndex + 1) / total) * 100;
+      document.getElementById('wardrobeProgressBar').style.width = `${pct}%`;
+    }
+
+    function activateGarment(idx) {
+      const clamped = Math.max(0, Math.min(garments.length - 1, idx));
+      if (clamped === activeIndex) return;
+      const direction = clamped > activeIndex ? 1 : -1;
+      activeIndex = clamped;
+      updateClosetPositions(true, direction);
+      updateSpotlightInfo();
+    }
+
+    function updateSpotlightInfo() {
+      const item = garments[activeIndex];
+      document.getElementById('activeCategoryAr').textContent = item.categoryAr;
+      document.getElementById('activeCategoryEn').textContent = item.categoryEn;
+      document.getElementById('activeTitleAr').textContent = item.titleAr;
+      document.getElementById('activeTitleEn').textContent = item.titleEn;
+      document.getElementById('activePrice').textContent = item.price.toLocaleString('en-US');
+
+      document.getElementById('activeSizesBadge').innerHTML = item.sizes
+        .map(
+          (sz) =>
+            `<span class="px-2 py-0.5 rounded-md bg-stone-100 border border-stone-200/80 font-bold text-stone-700">${sz}</span>`
+        )
+        .join('');
+
+      document.getElementById('activeColorDots').innerHTML = `
+        <span>الألوان:</span>
+        <div class="flex items-center gap-1.5">
+          ${item.colors
+            .map(
+              (c) =>
+                `<span title="${c.name}" class="w-4 h-4 rounded-full border border-stone-300 shadow-2xs" style="background-color: ${c.hex};"></span>`
+            )
+            .join('')}
+        </div>
+      `;
+    }
+
+    // Continuous smooth horizontal scrubbing across the wardrobe (Touch & Fast Cursor Sweep)
+    function scrubByClientX(clientX) {
+      const rect = wardrobeStage.getBoundingClientRect();
+      const { overlapGap } = getWardrobeMetrics();
+      const totalSpan = overlapGap * (garments.length - 1);
+      const stageCenter = rect.left + rect.width / 2;
+      const rightEdge = stageCenter + totalSpan / 2;
+      const relFromRight = rightEdge - clientX;
+      const rawIdx = Math.round(relFromRight / overlapGap);
+      activateGarment(rawIdx);
+    }
+
+    wardrobeStage.addEventListener('touchmove', (e) => {
+      if (e.touches && e.touches.length > 0) {
+        scrubByClientX(e.touches[0].clientX);
+      }
+    }, { passive: true });
+
+    wardrobeStage.addEventListener('touchstart', (e) => {
+      if (e.touches && e.touches.length > 0) {
+        scrubByClientX(e.touches[0].clientX);
+      }
+    }, { passive: true });
+
+    window.addEventListener('keydown', (e) => {
+      if (!document.getElementById('productDrawer').classList.contains('hidden')) {
+        if (e.key === 'Escape') closeProductDrawer();
+        return;
+      }
+      if (!document.getElementById('cartDrawer').classList.contains('hidden')) {
+        if (e.key === 'Escape') toggleCartDrawer(false);
+        return;
+      }
+      if (e.key === 'ArrowLeft') activateGarment(activeIndex + 1);
+      if (e.key === 'ArrowRight') activateGarment(activeIndex - 1);
+    });
+
+    window.addEventListener('resize', () => {
+      updateClosetPositions(false, 0);
+    });
+
+    function openProductDrawer(idx) {
+      drawerItemIndex = idx;
+      selectedDrawerColorIdx = 0;
+      selectedDrawerSize = 'M';
+
+      const item = garments[drawerItemIndex];
+      document.getElementById('drawerSkuBadge').textContent = item.sku;
+      document.getElementById('drawerCategory').textContent = item.categoryAr;
+      document.getElementById('drawerTitleAr').textContent = item.titleAr;
+      document.getElementById('drawerTitleEn').textContent = item.titleEn;
+      document.getElementById('drawerPrice').textContent = `${item.price.toLocaleString('en-US')} ج.م`;
+      document.getElementById('drawerCtaPrice').textContent = `${item.price.toLocaleString('en-US')} ج.م`;
+      document.getElementById('drawerDesc').textContent = item.desc;
+      document.getElementById('drawerFabric').textContent = item.fabric;
+
+      renderDrawerVisualAndSwatches();
+      renderDrawerSizes();
+
+      const drawer = document.getElementById('productDrawer');
+      const backdrop = document.getElementById('productDrawerBackdrop');
+      const panel = document.getElementById('productDrawerPanel');
+
+      drawer.classList.remove('hidden');
+      document.body.style.overflow = 'hidden';
+
+      requestAnimationFrame(() => {
+        backdrop.classList.remove('opacity-0');
+        panel.classList.remove('-translate-x-full');
+      });
+    }
+
+    function renderDrawerVisualAndSwatches() {
+      const item = garments[drawerItemIndex];
+      const activeColor = item.colors[selectedDrawerColorIdx];
+
+      document.getElementById('drawerGarmentPreview').innerHTML = buildGarmentHangerSVG(
+        item,
+        activeColor,
+        `drawer-${selectedDrawerColorIdx}`
+      );
+      document.getElementById('drawerSelectedColorName').textContent = activeColor.name;
+
+      document.getElementById('drawerColorSwatches').innerHTML = item.colors
+        .map(
+          (col, idx) => `
+          <button
+            onclick="selectDrawerColor(${idx})"
+            aria-label="${col.name}"
+            class="w-8 h-8 rounded-full flex items-center justify-center transition cursor-pointer ${
+              idx === selectedDrawerColorIdx
+                ? 'ring-2 ring-stone-950 ring-offset-2 ring-offset-[#F7F5F0] scale-105'
+                : 'opacity-80 hover:opacity-100'
+            }"
+            style="background-color: ${col.hex}; border: 1px solid rgba(0,0,0,0.15);"
+          ></button>
+        `
+        )
+        .join('');
+    }
+
+    function selectDrawerColor(colorIdx) {
+      selectedDrawerColorIdx = colorIdx;
+      renderDrawerVisualAndSwatches();
+    }
+
+    function renderDrawerSizes() {
+      const item = garments[drawerItemIndex];
+      document.getElementById('drawerSizeButtons').innerHTML = item.sizes
+        .map(
+          (sz) => `
+          <button
+            onclick="selectDrawerSize('${sz}')"
+            class="py-2.5 rounded-xl text-xs font-bold border transition cursor-pointer ${
+              sz === selectedDrawerSize
+                ? 'bg-stone-950 text-white border-stone-950 shadow-2xs'
+                : 'bg-white text-stone-700 border-stone-200 hover:border-stone-900'
+            }"
+          >
+            ${sz}
+          </button>
+        `
+        )
+        .join('');
+    }
+
+    function selectDrawerSize(sz) {
+      selectedDrawerSize = sz;
+      renderDrawerSizes();
+    }
+
+    function closeProductDrawer() {
+      const drawer = document.getElementById('productDrawer');
+      const backdrop = document.getElementById('productDrawerBackdrop');
+      const panel = document.getElementById('productDrawerPanel');
+
+      backdrop.classList.add('opacity-0');
+      panel.classList.add('-translate-x-full');
+
+      setTimeout(() => {
+        drawer.classList.add('hidden');
+        document.body.style.overflow = '';
+      }, 360);
+    }
+
+    function confirmAddToCart() {
+      const item = garments[drawerItemIndex];
+      const color = item.colors[selectedDrawerColorIdx];
+      addItemToCart(item, color, selectedDrawerSize);
+      closeProductDrawer();
+    }
+
+    function quickAddCurrent() {
+      const item = garments[activeIndex];
+      addItemToCart(item, item.colors[0], 'M');
+    }
+
+    function addItemToCart(item, color, size) {
+      const existing = cart.find(
+        (c) => c.id === item.id && c.colorName === color.name && c.size === size
+      );
+      if (existing) {
+        existing.qty += 1;
+      } else {
+        cart.push({
+          id: item.id,
+          titleAr: item.titleAr,
+          price: item.price,
+          colorName: color.name,
+          colorHex: color.hex,
+          size: size,
+          qty: 1
+        });
+      }
+      updateCartUI();
+      showStudioToast(`تمت إضافة "${item.titleAr}" (${size}) للسلة`);
+    }
+
+    function removeFromCart(index) {
+      cart.splice(index, 1);
+      updateCartUI();
+    }
+
+    function updateCartUI() {
+      const totalQty = cart.reduce((sum, entry) => sum + entry.qty, 0);
+      const totalPrice = cart.reduce((sum, entry) => sum + entry.price * entry.qty, 0);
+
+      document.getElementById('headerCartCount').textContent = totalQty;
+      document.getElementById('cartTotalAmount').textContent = `${totalPrice.toLocaleString('en-US')} ج.م`;
+
+      const list = document.getElementById('cartItemsList');
+      if (cart.length === 0) {
+        list.innerHTML = `
+          <div class="h-full flex flex-col items-center justify-center text-center py-12 text-stone-400">
+            <p class="text-sm font-bold text-stone-600">حقيبة التسوق فارغة حالياً</p>
+            <p class="text-xs mt-1">مرّر الماوس على الدولاب واختر قطعتك المفضلة</p>
+          </div>
+        `;
+        return;
+      }
+
+      list.innerHTML = cart
+        .map(
+          (entry, idx) => `
+          <div class="p-3.5 rounded-2xl bg-white border border-stone-200/90 flex items-center justify-between gap-3">
+            <div class="flex items-center gap-3">
+              <span class="w-8 h-8 rounded-xl border border-stone-200 shrink-0" style="background-color: ${entry.colorHex};"></span>
+              <div>
+                <h5 class="text-xs font-extrabold text-stone-900">${entry.titleAr}</h5>
+                <p class="text-[11px] text-stone-500 mt-0.5">
+                  ${entry.colorName} • مقاس <span class="font-sansEn font-bold">${entry.size}</span> × ${entry.qty}
+                </p>
+                <p class="font-sansEn text-xs font-bold text-stone-900 mt-1">
+                  ${(entry.price * entry.qty).toLocaleString('en-US')} ج.م
+                </p>
+              </div>
+            </div>
+            <button
+              onclick="removeFromCart(${idx})"
+              class="text-xs text-stone-400 hover:text-red-600 px-2 py-1 transition cursor-pointer"
+              title="حذف"
+            >
+              حذف
+            </button>
+          </div>
+        `
+        )
+        .join('');
+    }
+
+    function toggleCartDrawer(open) {
+      const drawer = document.getElementById('cartDrawer');
+      const backdrop = document.getElementById('cartDrawerBackdrop');
+      const panel = document.getElementById('cartDrawerPanel');
+
+      if (open) {
+        updateCartUI();
+        drawer.classList.remove('hidden');
+        document.body.style.overflow = 'hidden';
+        requestAnimationFrame(() => {
+          backdrop.classList.remove('opacity-0');
+          panel.classList.remove('-translate-x-full');
+        });
+      } else {
+        backdrop.classList.add('opacity-0');
+        panel.classList.add('-translate-x-full');
+        setTimeout(() => {
+          drawer.classList.add('hidden');
+          document.body.style.overflow = '';
+        }, 360);
+      }
+    }
+
+    function checkoutDemo() {
+      if (cart.length === 0) {
+        showStudioToast('أضف قطعة واحدة على الأقل أولاً');
+        return;
+      }
+      toggleCartDrawer(false);
+      showStudioToast('جاري الانتقال لصفحة الدفع وتأكيد الطلب...');
+    }
+
+    let toastTimer;
+    function showStudioToast(msg) {
+      const toast = document.getElementById('studioToast');
+      document.getElementById('studioToastText').textContent = msg;
+      toast.classList.remove('translate-y-24', 'opacity-0');
+      clearTimeout(toastTimer);
+      toastTimer = setTimeout(() => {
+        toast.classList.add('translate-y-24', 'opacity-0');
+      }, 3000);
+    }
+
+    window.addEventListener('DOMContentLoaded', () => {
+      renderWardrobeCloset();
+      updateCartUI();
+    });
+  </script>
+</body>
+</html>
