@@ -7,7 +7,7 @@ const SIZE_OPTIONS = ['M', 'L', 'XL', 'XXL'];
 
 const RACK_PIECES = [
   {
-    code: 'AW • 01',
+    code: 'AW · 01',
     productSku: 'ATL-RK-005',
     productIndex: 4,
     silhouette: 'relaxed-tee',
@@ -20,7 +20,7 @@ const RACK_PIECES = [
     ],
   },
   {
-    code: 'AW • 02',
+    code: 'AW · 02',
     productSku: 'ATL-RK-006',
     productIndex: 5,
     silhouette: 'hoodie',
@@ -33,7 +33,7 @@ const RACK_PIECES = [
     ],
   },
   {
-    code: 'AW • 03',
+    code: 'AW · 03',
     productSku: 'ATL-RK-007',
     productIndex: 6,
     silhouette: 'cropped-tee',
@@ -46,7 +46,7 @@ const RACK_PIECES = [
     ],
   },
   {
-    code: 'AW • 04',
+    code: 'AW · 04',
     productSku: 'ATL-ZP-003',
     productIndex: 2,
     silhouette: 'zip-sweatshirt',
@@ -59,7 +59,7 @@ const RACK_PIECES = [
     ],
   },
   {
-    code: 'AW • 05',
+    code: 'AW · 05',
     productSku: 'ATL-RK-008',
     productIndex: 7,
     silhouette: 'crewneck',
@@ -74,6 +74,13 @@ const RACK_PIECES = [
 ];
 
 const clamp = (value, min, max) => Math.max(min, Math.min(max, value));
+
+const getDefaultAvailableSize = (sizes) => {
+  if (!Array.isArray(sizes) || sizes.length === 0) return 'M';
+  return SIZE_OPTIONS.find((size) =>
+    sizes.some((entry) => entry.size === size && Number(entry.stock) > 0)
+  ) || '';
+};
 
 const GARMENT_STYLES = {
   'relaxed-tee': { halfWidth: 0.44, bottomY: -0.56, sleeveLength: 0.55, cuff: false, foldScale: 0.9 },
@@ -276,27 +283,6 @@ function createStudioEnvironmentTexture() {
 
   const texture = new THREE.CanvasTexture(canvas);
   texture.mapping = THREE.EquirectangularReflectionMapping;
-  texture.colorSpace = THREE.SRGBColorSpace;
-  texture.needsUpdate = true;
-  return texture;
-}
-
-function createStudioTypographyTexture() {
-  const canvas = document.createElement('canvas');
-  canvas.width = 1024;
-  canvas.height = 160;
-  const context = canvas.getContext('2d');
-  context.clearRect(0, 0, canvas.width, canvas.height);
-  context.textAlign = 'center';
-  context.textBaseline = 'middle';
-  context.font = '300 62px Georgia, serif';
-  context.letterSpacing = '13px';
-  context.fillStyle = 'rgba(94, 87, 77, 0.04)';
-  context.fillText('atelier / wardrobe', 514, 83);
-  context.fillStyle = 'rgba(255, 252, 245, 0.06)';
-  context.fillText('atelier / wardrobe', 510, 78);
-
-  const texture = new THREE.CanvasTexture(canvas);
   texture.colorSpace = THREE.SRGBColorSpace;
   texture.needsUpdate = true;
   return texture;
@@ -872,7 +858,7 @@ export const Rack3DSection = ({ onReady }) => {
   const [selectedColorIndices, setSelectedColorIndices] = useState(
     RACK_PIECES.map((piece) => piece.defaultColorIndex)
   );
-  const [selectedSize, setSelectedSize] = useState('M');
+  const [selectedSize, setSelectedSize] = useState('');
   const [mobileDetailsExpanded, setMobileDetailsExpanded] = useState(false);
   const [autoSpin, setAutoSpin] = useState(false);
   const [zoomLevel, setZoomLevel] = useState(1);
@@ -899,8 +885,19 @@ export const Rack3DSection = ({ onReady }) => {
     selectedIndex >= 0 ? selectedColorIndices[selectedIndex] : 0;
   const activeColor = activePiece?.colors[activeColorIndex];
   const sizeStock = activeProduct?.sizes?.find((item) => item.size === selectedSize);
-  const canAddSelectedSize =
-    !Array.isArray(activeProduct?.sizes) || Boolean(sizeStock && sizeStock.stock > 0);
+  const canAddSelectedSize = Boolean(selectedSize) && (
+    !Array.isArray(activeProduct?.sizes) ||
+    activeProduct.sizes.length === 0 ||
+    Boolean(sizeStock && Number(sizeStock.stock) > 0)
+  );
+  const allSizesOutOfStock = Array.isArray(activeProduct?.sizes) &&
+    activeProduct.sizes.length > 0 &&
+    activeProduct.sizes.every((entry) => Number(entry.stock) <= 0);
+
+  useEffect(() => {
+    if (selectedIndex < 0) return;
+    setSelectedSize(getDefaultAvailableSize(getPieceProduct(RACK_PIECES[selectedIndex])?.sizes));
+  }, [products, selectedIndex]);
 
   useEffect(() => {
     const canvas = canvasRef.current;
@@ -977,21 +974,6 @@ export const Rack3DSection = ({ onReady }) => {
     cyclorama.receiveShadow = true;
     cyclorama.raycast = () => {};
     scene.add(cyclorama);
-
-    const typographyTexture = createStudioTypographyTexture();
-    const typography = new THREE.Mesh(
-      new THREE.PlaneGeometry(4.8, 0.75),
-      new THREE.MeshBasicMaterial({
-        map: typographyTexture,
-        transparent: true,
-        opacity: 0.55,
-        depthWrite: false,
-        toneMapped: false,
-      })
-    );
-    typography.position.set(0, 3.08, -5.88);
-    typography.raycast = () => {};
-    scene.add(typography);
 
     const rack = new THREE.Group();
     scene.add(rack);
@@ -1376,7 +1358,7 @@ export const Rack3DSection = ({ onReady }) => {
         pieceIndex === index ? piece.defaultColorIndex : colorIndex
       )
     );
-    setSelectedSize('M');
+    setSelectedSize(getDefaultAvailableSize(getPieceProduct(piece)?.sizes));
     setAutoSpin(false);
     setZoomLevel(1);
     setHoveredIndex(-1);
@@ -1510,6 +1492,7 @@ export const Rack3DSection = ({ onReady }) => {
         index === selectedIndex ? colorIndex : value
       )
     );
+    setSelectedSize(getDefaultAvailableSize(activeProduct?.sizes));
   };
 
   const handleAddToCart = () => {
@@ -1668,7 +1651,7 @@ export const Rack3DSection = ({ onReady }) => {
           </div>
 
           <div className="pointer-events-none absolute inset-x-0 top-[48%] z-30 -translate-y-1/2 px-3 sm:px-8">
-            <div className="mx-auto flex max-w-5xl items-center justify-between">
+            <div dir="ltr" className="mx-auto flex max-w-5xl items-center justify-between">
               <button
                 type="button"
                 onClick={() =>
@@ -1677,7 +1660,7 @@ export const Rack3DSection = ({ onReady }) => {
                 aria-label={t('Previous garment')}
                 className="pointer-events-auto flex h-11 w-11 items-center justify-center rounded-full border border-[#141413]/10 bg-[#F5F1EA]/90 text-2xl text-[#141413] shadow-md backdrop-blur hover:bg-white"
               >
-                <span className="rtl-mirror inline-block">‹</span>
+                <span dir="ltr">‹</span>
               </button>
               <button
                 type="button"
@@ -1685,7 +1668,7 @@ export const Rack3DSection = ({ onReady }) => {
                 aria-label={t('Next garment')}
                 className="pointer-events-auto flex h-11 w-11 items-center justify-center rounded-full border border-[#141413]/10 bg-[#F5F1EA]/90 text-2xl text-[#141413] shadow-md backdrop-blur hover:bg-white"
               >
-                <span className="rtl-mirror inline-block">›</span>
+                <span dir="ltr">›</span>
               </button>
             </div>
           </div>
@@ -1696,7 +1679,7 @@ export const Rack3DSection = ({ onReady }) => {
             aria-label={t('Garment details')}
             className="absolute inset-x-0 bottom-3 z-30 px-3 sm:bottom-5 sm:px-6"
           >
-            <div className={`mx-auto min-w-0 max-w-xl overflow-y-auto rounded-3xl border border-[#141413]/10 bg-[#F5F1EA]/95 p-3 shadow-2xl shadow-black/15 backdrop-blur-xl transition-[max-height] duration-300 ease-out sm:max-h-[calc(100svh-11rem)] sm:p-6 ${mobileDetailsExpanded ? 'max-h-[calc(100svh-7rem)]' : 'max-h-[128px]'}`}>
+            <div className={`mx-auto min-w-0 max-w-xl overflow-y-auto rounded-3xl border border-[#141413]/10 bg-[#F5F1EA]/95 p-3 shadow-2xl shadow-black/15 backdrop-blur-xl transition-[max-height] duration-300 ease-out sm:max-h-[calc(100svh-11rem)] sm:p-6 ${mobileDetailsExpanded ? 'max-h-[calc(100svh-7rem)]' : allSizesOutOfStock ? 'max-h-[180px]' : 'max-h-[128px]'}`}>
               <div className="border-b border-[#141413]/10 pb-2.5 sm:pb-3.5">
                 <div className="flex items-start justify-between gap-3">
                   <div className="min-w-0">
@@ -1744,7 +1727,6 @@ export const Rack3DSection = ({ onReady }) => {
                         {t('Size Guide')}
                       </button>
                     </div>
-                    <bdi dir="ltr" className="text-[10px] font-bold">{selectedSize}</bdi>
                   </div>
                   <div className="grid grid-cols-4 gap-1.5">
                     {SIZE_OPTIONS.map((size) => {
@@ -1767,7 +1749,7 @@ export const Rack3DSection = ({ onReady }) => {
                           } disabled:cursor-not-allowed disabled:border-[#141413]/25 disabled:bg-[#E3DDD2] disabled:text-[#4E4B45]`}
                         >
                           <bdi dir="ltr" className={`block ${!available ? 'line-through' : ''}`}>{size}</bdi>
-                          {!available && <span className="mt-0.5 block text-[8px] font-medium uppercase tracking-wide text-[#6E6A63]">{t('Sold out')}</span>}
+                          {!available && <span className="stock-label mt-0.5 block whitespace-nowrap text-[7px] font-medium text-[#6E6A63]">{t('Sold out')}</span>}
                         </button>
                       );
                     })}
@@ -1775,7 +1757,7 @@ export const Rack3DSection = ({ onReady }) => {
                 </div>
 
                 <div>
-                  <div className="mb-1.5 flex flex-col items-start gap-1.5">
+                  <div className="mb-1.5 flex items-center justify-between gap-2">
                     <span className="text-[10px] font-bold uppercase tracking-[0.16em] text-[#77736C]">
                       {t('Color')}
                     </span>
@@ -1826,6 +1808,11 @@ export const Rack3DSection = ({ onReady }) => {
                 </svg>
                 {t('Add to Bag')}
               </button>
+              {allSizesOutOfStock && (
+                <p role="status" className="mt-2 text-center text-xs font-medium text-[#6E6A63]">
+                  {t('All sizes are currently out of stock')}
+                </p>
+              )}
             </div>
           </div>
         </>

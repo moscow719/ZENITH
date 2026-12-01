@@ -42,6 +42,7 @@ const toColorOptions = (product) => {
         name,
         nameAr: typeof color === 'object' ? color.nameAr || color.labelAr : '',
         hex: hex || COLOR_PALETTE[paletteKey] || '#B8B1A5',
+        sizes: typeof color === 'object' && Array.isArray(color.sizes) ? color.sizes : null,
       };
     });
   }
@@ -94,7 +95,7 @@ export default function ProductDetailsView() {
     toggleWishlist,
   } = useStore();
   const [selectedImage, setSelectedImage] = useState('');
-  const [selectedSize, setSelectedSize] = useState('M');
+  const [selectedSize, setSelectedSize] = useState('');
   const [selectedColorName, setSelectedColorName] = useState('');
   const [activeTab, setActiveTab] = useState('Details');
   const [sizeGuideOpen, setSizeGuideOpen] = useState(false);
@@ -110,13 +111,24 @@ export default function ProductDetailsView() {
   }, [product]);
   const colors = useMemo(() => (product ? toColorOptions(product) : []), [product]);
   const colorSignature = colors.map((color) => color.name).join('|');
-  const sizeStockSignature = (product?.sizes || [])
-    .map((entry) => `${entry.size}:${entry.stock}`)
-    .join('|');
+  const sizeStockSignature = [
+    ...(product?.sizes || []).map((entry) => `${entry.size}:${entry.stock}`),
+    ...colors.flatMap((color) => (color.sizes || []).map((entry) => `${color.name}:${entry.size}:${entry.stock}`)),
+  ].join('|');
+  const activeColor = colors.find((color) => color.name === selectedColorName) || colors[0];
+  const activeSizeEntries = Array.isArray(activeColor?.sizes) && activeColor.sizes.length > 0
+    ? activeColor.sizes
+    : product?.sizes;
+  const hasSizeStock = Array.isArray(activeSizeEntries) && activeSizeEntries.length > 0;
   const stockForSize = (size) =>
-    Number(product?.sizes?.find((entry) => entry.size === size)?.stock || 0);
-  const hasSizeStock = Array.isArray(product?.sizes) && product.sizes.length > 0;
-  const selectedSizeInStock = !hasSizeStock || stockForSize(selectedSize) > 0;
+    Number(activeSizeEntries?.find((entry) => entry.size === size)?.stock || 0);
+  const defaultAvailableSize = hasSizeStock
+    ? SIZE_OPTIONS.find((size) => stockForSize(size) > 0) || ''
+    : 'M';
+  const selectedSizeInStock = Boolean(selectedSize) &&
+    (!hasSizeStock || stockForSize(selectedSize) > 0);
+  const allSizesOutOfStock = hasSizeStock &&
+    activeSizeEntries.every((entry) => Number(entry.stock) <= 0);
   const productId = product?.id || product?._id;
   const isWishlisted = wishlist.some((item) => item.id === productId);
   const compareAtPrice = Number(product?.compareAtPrice || 0);
@@ -141,17 +153,18 @@ export default function ProductDetailsView() {
     if (!product) return undefined;
 
     setSelectedImage(imageList[0] || '');
-    const inStockSizes = SIZE_OPTIONS.filter((size) =>
-      !Array.isArray(product.sizes) || product.sizes.length === 0 || stockForSize(size) > 0
-    );
-    setSelectedSize(inStockSizes.includes('M') ? 'M' : inStockSizes[0] || 'M');
     setSelectedColorName(colors[0]?.name || '');
     setActiveTab('Details');
     setSizeGuideOpen(false);
     setZoomOpen(false);
     window.scrollTo({ top: 0, behavior: 'instant' });
     return undefined;
-  }, [colorSignature, product?.id, product?._id, product?.slug, sizeStockSignature]);
+  }, [colorSignature, product?.id, product?._id, product?.slug]);
+
+  useEffect(() => {
+    if (!product) return;
+    setSelectedSize(defaultAvailableSize);
+  }, [defaultAvailableSize, productId, selectedColorName, sizeStockSignature]);
 
   useEffect(() => {
     if (!product) return undefined;
@@ -175,9 +188,8 @@ export default function ProductDetailsView() {
   if (!product) return null;
 
   const activeImage = imageList.includes(selectedImage) ? selectedImage : imageList[0];
-  const activeColor = colors.find((color) => color.name === selectedColorName) || colors[0];
   const availableCount = hasSizeStock
-    ? product.sizes.reduce((sum, entry) => sum + Number(entry.stock || 0), 0)
+    ? activeSizeEntries.reduce((sum, entry) => sum + Number(entry.stock || 0), 0)
     : Number(product.totalStock || 0);
 
   const handleAddToBag = () => {
@@ -377,7 +389,7 @@ export default function ProductDetailsView() {
                       } disabled:cursor-not-allowed disabled:opacity-30`}
                     >
                       <bdi dir="ltr" className={unavailable ? 'line-through' : ''}>{size}</bdi>
-                      {unavailable && <span className="mt-0.5 text-[8px] font-medium uppercase tracking-wide text-[#6E6A63]">{t('Sold out')}</span>}
+                      {unavailable && <span className="stock-label mt-0.5 whitespace-nowrap text-[7px] font-medium text-[#6E6A63]">{t('Sold out')}</span>}
                     </button>
                   );
                 })}
@@ -414,6 +426,11 @@ export default function ProductDetailsView() {
                 {isWishlisted ? '♥' : '♡'}
               </button>
             </div>
+            {allSizesOutOfStock && (
+              <p role="status" className="mt-2 text-center text-xs font-medium text-[#6E6A63]">
+                {t('All sizes are currently out of stock')}
+              </p>
+            )}
 
             <div className="mt-5 grid grid-cols-3 gap-2">
               <TrustMark title={t('Free Shipping')}>
