@@ -8,6 +8,31 @@ const STORAGE_KEYS = {
   CART: 'atelier_cart_v1',
   WISHLIST: 'atelier_wishlist_v1',
 };
+const CATALOG_CACHE_TTL_MS = 60_000;
+let catalogCache = { products: null, expiresAt: 0, request: null };
+
+const getCatalog = () => {
+  if (catalogCache.products && catalogCache.expiresAt > Date.now()) {
+    return Promise.resolve(catalogCache.products);
+  }
+  if (catalogCache.request) return catalogCache.request;
+
+  const request = storeApi.getProducts()
+    .then((response) => {
+      catalogCache = {
+        products: response,
+        expiresAt: Date.now() + CATALOG_CACHE_TTL_MS,
+        request: null,
+      };
+      return response;
+    })
+    .catch((error) => {
+      catalogCache.request = null;
+      throw error;
+    });
+  catalogCache.request = request;
+  return request;
+};
 
 const readStorage = (key, fallback) => {
   try {
@@ -80,8 +105,7 @@ export const StoreProvider = ({ children }) => {
 
   useEffect(() => {
     let active = true;
-    storeApi
-      .getProducts()
+    getCatalog()
       .then((res) => {
         if (active && Array.isArray(res.products) && res.products.length > 0) {
           const normalized = res.products.map(normalizeProduct);

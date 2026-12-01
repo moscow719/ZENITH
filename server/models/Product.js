@@ -92,4 +92,10 @@ productSchema.pre('save', function (next) {
   next();
 });
 
+productSchema.index({ createdAt: -1 });
+productSchema.index({ isActive: 1, createdAt: -1 });
+productSchema.index({ isActive: 1, isFeatured: -1, createdAt: -1 });
+productSchema.index({ isActive: 1, price: 1 });
+productSchema.index({ isActive: 1, totalStock: 1, title: 1 });
+
 module.exports = mongoose.model('Product', productSchema);

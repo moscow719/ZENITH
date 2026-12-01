@@ -111,6 +111,9 @@ export const CatalogSection = () => {
                       src={displayImg}
                       alt={product.title}
                       loading="lazy"
+                      decoding="async"
+                      width="800"
+                      height="1000"
                       className="w-full h-full object-cover object-center transition-transform duration-500 group-hover:scale-[1.03]"
                     />
                   </button>

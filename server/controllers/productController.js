@@ -3,6 +3,7 @@ const InventoryLog = require('../models/InventoryLog');
 const crypto = require('crypto');
 
 const slugify = (value) => String(value || '').trim().toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '');
+const escapeRegex = (value) => String(value).replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
 const normalizeProductPayload = (body = {}) => {
   const payload = { ...body };
   if (payload.name && !payload.title) payload.title = payload.name;
@@ -21,12 +22,19 @@ const normalizeProductPayload = (body = {}) => {
 
 const getProducts = async (req, res, next) => {
   try {
-    const { category, featured, sort, search } = req.query;
     const includeInactive = req.query.includeInactive === 'true';
     const filter = includeInactive ? {} : { isActive: true };
+    const category = typeof req.query.category === 'string' ? req.query.category.trim().slice(0, 100) : '';
+    const featured = req.query.featured;
+    const sort = req.query.sort;
+    const search = typeof req.query.search === 'string' ? req.query.search.trim().slice(0, 100) : '';
+    const parsedLimit = Number.parseInt(req.query.limit, 10);
+    const limit = Number.isInteger(parsedLimit)
+      ? Math.min(Math.max(parsedLimit, 1), 1000)
+      : 1000;
 
     if (category && category !== 'all') {
-      filter.categoryName = new RegExp(`^${category}$`, 'i');
+      filter.categoryName = new RegExp(`^${escapeRegex(category)}$`, 'i');
     }
 
     if (featured === 'true') {
@@ -35,9 +43,9 @@ const getProducts = async (req, res, next) => {
 
     if (search) {
       filter.$or = [
-        { title: new RegExp(search, 'i') },
-        { description: new RegExp(search, 'i') },
-        { sku: new RegExp(search, 'i') },
+        { title: new RegExp(escapeRegex(search), 'i') },
+        { description: new RegExp(escapeRegex(search), 'i') },
+        { sku: new RegExp(escapeRegex(search), 'i') },
       ];
     }
 
@@ -46,10 +54,16 @@ const getProducts = async (req, res, next) => {
     else if (sort === 'price_desc') sortOption = { price: -1 };
     else if (sort === 'featured') sortOption = { isFeatured: -1, createdAt: -1 };
 
-    const foundProducts = await Product.find(filter).sort(sortOption);
+    let query = Product.find(filter).sort(sortOption).limit(limit);
+    if (!includeInactive) {
+      query = query.select(
+        'title slug sku price categoryName images.front images.back sizes totalStock isFeatured createdAt updatedAt'
+      );
+    }
+    const foundProducts = await query.lean();
     const products = includeInactive
       ? foundProducts.map((product) => ({
-          ...product.toObject(),
+          ...product,
           name: product.title,
           stock: product.totalStock,
         }))
@@ -122,7 +136,7 @@ const adjustProductStock = async (req, res, next) => {
 
 const getProductBySlug = async (req, res, next) => {
   try {
-    const product = await Product.findOne({ slug: req.params.slug, isActive: true });
+    const product = await Product.findOne({ slug: req.params.slug, isActive: true }).lean();
     if (!product) {
       res.status(404);
       throw new Error('Product not found');

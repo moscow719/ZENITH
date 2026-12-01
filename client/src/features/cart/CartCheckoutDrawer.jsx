@@ -470,10 +470,18 @@ export const CartCheckoutDrawer = ({ isOpen, onClose, initialStep = 'bag' }) => 
               <span className="text-xs text-[#6E6A63]">{itemCount} pieces</span>
             </div>
             <div className="max-h-64 space-y-4 overflow-y-auto py-5">
-              {cart.map((item) => (
+              {cart.map((item, index) => (
                 <div key={item.key} className="flex gap-3">
                   <div className="relative h-20 w-16 shrink-0 bg-[#E3DDD2]">
-                    <img src={item.image} alt={item.title} className="h-full w-full object-cover" />
+                    <img
+                      src={item.image}
+                      alt={item.title}
+                      loading={index === 0 ? 'eager' : 'lazy'}
+                      decoding="async"
+                      width="64"
+                      height="80"
+                      className="h-full w-full object-cover"
+                    />
                     <span className="absolute -right-1.5 -top-1.5 flex h-5 min-w-5 items-center justify-center rounded-full bg-[#141413] px-1 text-[9px] text-[#F5F1EA]">
                       {item.quantity}
                     </span>
@@ -532,7 +540,15 @@ export const CartCheckoutDrawer = ({ isOpen, onClose, initialStep = 'bag' }) => 
                 <h2 className="atelier-serif text-2xl">Pieces in your order</h2>
                 {receipt.items.map((item, index) => (
                   <div key={`${item.product || item.title}-${index}`} className="flex items-center gap-3">
-                    <img src={item.image} alt={item.title} className="h-16 w-12 bg-[#E3DDD2] object-cover" />
+                    <img
+                      src={item.image}
+                      alt={item.title}
+                      loading={index === 0 ? 'eager' : 'lazy'}
+                      decoding="async"
+                      width="48"
+                      height="64"
+                      className="h-16 w-12 bg-[#E3DDD2] object-cover"
+                    />
                     <div className="min-w-0 flex-1 text-xs">
                       <p className="font-medium">{item.title}</p>
                       <p className="mt-1 text-[#6E6A63]">
@@ -648,10 +664,18 @@ export const CartCheckoutDrawer = ({ isOpen, onClose, initialStep = 'bag' }) => 
                 <span className="text-right">Price</span>
               </div>
               <div className="divide-y divide-[#141413]/10">
-                {cart.map((item) => (
+                {cart.map((item, index) => (
                   <article key={item.key} className="flex gap-3 py-4 sm:grid sm:grid-cols-[minmax(0,1fr)_110px_100px] sm:items-center sm:gap-4 sm:py-5">
                     <div className="flex min-w-0 flex-1 gap-3 sm:gap-4">
-                      <img src={item.image} alt={item.title} className="h-28 w-20 shrink-0 bg-[#E3DDD2] object-cover sm:h-32 sm:w-24" />
+                      <img
+                        src={item.image}
+                        alt={item.title}
+                        loading={index === 0 ? 'eager' : 'lazy'}
+                        decoding="async"
+                        width="96"
+                        height="128"
+                        className="h-28 w-20 shrink-0 bg-[#E3DDD2] object-cover sm:h-32 sm:w-24"
+                      />
                       <div className="flex min-w-0 flex-1 flex-col justify-between py-1">
                         <div>
                           <h2 className="line-clamp-2 font-serif text-lg leading-tight sm:text-xl">{item.title}</h2>

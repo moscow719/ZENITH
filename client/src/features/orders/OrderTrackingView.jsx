@@ -349,6 +349,10 @@ export default function OrderTrackingView() {
                       <img
                         src={item.image || '/image_e98eb2.jpg'}
                         alt={item.title}
+                        loading={index === 0 ? 'eager' : 'lazy'}
+                        decoding="async"
+                        width="80"
+                        height="100"
                         className="h-20 w-16 shrink-0 bg-[#EDE7DC] object-cover sm:h-24 sm:w-20"
                       />
                       <div className="flex min-w-0 flex-1 items-center justify-between gap-3">

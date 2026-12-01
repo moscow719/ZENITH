@@ -99,6 +99,7 @@ const StorefrontContent = () => {
   } = useStore();
   const [bagOpen, setBagOpen] = useState(false);
   const [bagInitialStep, setBagInitialStep] = useState('bag');
+  const [rackRequested, setRackRequested] = useState(false);
   const [rackReady, setRackReady] = useState(false);
   const [introRevealComplete, setIntroRevealComplete] = useState(false);
   const [introPhase, setIntroPhase] = useState('visible');
@@ -106,6 +107,10 @@ const StorefrontContent = () => {
   const dismissIntro = useCallback(() => {
     setIntroPhase((phase) => (phase === 'visible' ? 'exiting' : phase));
   }, []);
+  const enterAtelier = useCallback(() => {
+    setRackRequested(true);
+    dismissIntro();
+  }, [dismissIntro]);
   const finishIntro = useCallback(() => setIntroPhase('done'), []);
   const markRackReady = useCallback(() => setRackReady(true), []);
 
@@ -113,7 +118,10 @@ const StorefrontContent = () => {
     const prefersReducedMotion = window.matchMedia?.('(prefers-reduced-motion: reduce)').matches;
     const minimumDisplayMs = prefersReducedMotion ? 800 : 3800;
     const revealTimer = window.setTimeout(
-      () => setIntroRevealComplete(true),
+      () => {
+        setIntroRevealComplete(true);
+        setRackRequested(true);
+      },
       minimumDisplayMs
     );
     return () => window.clearTimeout(revealTimer);
@@ -224,9 +232,15 @@ const StorefrontContent = () => {
       </header>
 
       <main className="flex-1">
-        <Suspense fallback={<StoreSectionFallback label="Preparing the atelier" className="min-h-[75vh]" />}>
-          <Rack3DSection onReady={markRackReady} />
-        </Suspense>
+        <div id="rack-3d">
+          <Suspense fallback={<StoreSectionFallback label="Preparing the atelier" className="min-h-[75vh]" />}>
+            {rackRequested ? (
+              <Rack3DSection onReady={markRackReady} />
+            ) : (
+              <StoreSectionFallback label="Preparing the atelier" className="min-h-[75vh]" />
+            )}
+          </Suspense>
+        </div>
         <Suspense fallback={<StoreSectionFallback label="Loading the collection" className="min-h-[35vh]" />}>
           <CatalogSection />
         </Suspense>
@@ -265,7 +279,7 @@ const StorefrontContent = () => {
       {introPhase !== 'done' && (
         <AtelierIntro
           exiting={introPhase === 'exiting'}
-          onEnter={dismissIntro}
+          onEnter={enterAtelier}
           onExitComplete={finishIntro}
         />
       )}
@@ -280,6 +294,10 @@ const StorefrontContent = () => {
             <img
               src={bagToast.image}
               alt=""
+              loading="eager"
+              decoding="async"
+              width="64"
+              height="80"
               className="h-20 w-16 shrink-0 bg-[#E3DDD2] object-cover"
             />
             <div className="min-w-0 flex-1">

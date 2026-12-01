@@ -41,7 +41,9 @@ const validateCoupon = async (req, res, next) => {
       throw new Error('Subtotal must be a non-negative number');
     }
 
-    const coupon = await Coupon.findOne({ code: normalized, isActive: true });
+    const coupon = await Coupon.findOne({ code: normalized, isActive: true })
+      .select('code discountType discountValue maxDiscountAmount minOrderAmount expiresAt usageLimit usedCount')
+      .lean();
 
     if (!coupon) {
       res.status(404);
@@ -88,7 +90,10 @@ const validateCoupon = async (req, res, next) => {
 
 const getShippingZones = async (req, res, next) => {
   try {
-    const zones = await ShippingZone.find({ isActive: true }).sort({ governorate: 1 });
+    const zones = await ShippingZone.find({ isActive: true })
+      .select('governorate governorateAr fee estimatedDaysMin estimatedDaysMax freeShippingThreshold')
+      .sort({ governorate: 1 })
+      .lean();
     res.status(200).json({
       success: true,
       zones,

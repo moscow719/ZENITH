@@ -15,6 +15,10 @@ const couponRoutes = require('./routes/coupon.routes');
 const shippingRoutes = require('./routes/shipping.routes');
 
 const app = express();
+app.use((req, res, next) => {
+  res.setHeader('Cache-Control', 'no-store');
+  next();
+});
 // Support both names used by the example and deployed environment files.
 // A rejected CORS preflight otherwise surfaces in the browser as "Failed to fetch".
 const configuredOrigins = [process.env.CLIENT_URL, process.env.CLIENT_ORIGIN]
@@ -56,6 +60,7 @@ app.use(async (req, res, next) => {
 });
 
 app.get('/api/health', (req, res) => {
+  res.setHeader('Cache-Control', 'public, s-maxage=60, stale-while-revalidate=300');
   res.status(200).json({
     status: 'ok',
     store: 'ATELIER WARDROBE',

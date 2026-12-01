@@ -1179,8 +1179,22 @@ export const Rack3DSection = ({ onReady }) => {
     let frameId;
     let initFrameId;
     let nextRackItemIndex = 0;
+    let isIntersecting = true;
+    const section = canvas.closest('#rack-3d');
+    const scheduleRender = () => {
+      if (isIntersecting && !document.hidden && !frameId) {
+        frameId = requestAnimationFrame(animate);
+      }
+    };
+    const stopRender = () => {
+      if (frameId) {
+        cancelAnimationFrame(frameId);
+        frameId = 0;
+      }
+    };
     const animate = () => {
-      frameId = requestAnimationFrame(animate);
+      frameId = 0;
+      if (!isIntersecting || document.hidden) return;
       const controls = controlsRef.current;
       const isInspecting = controls.selectedIndex >= 0;
       const elapsed = clock.getElapsedTime();
@@ -1244,9 +1258,23 @@ export const Rack3DSection = ({ onReady }) => {
       });
 
       runtime.renderer.render(runtime.scene, runtime.camera);
+      scheduleRender();
     };
 
-    animate();
+    const observer = typeof IntersectionObserver === 'undefined'
+      ? null
+      : new IntersectionObserver(([entry]) => {
+        isIntersecting = entry.isIntersecting;
+        if (isIntersecting) scheduleRender();
+        else stopRender();
+      });
+    if (observer && section) observer.observe(section);
+    const handleVisibilityChange = () => {
+      if (document.hidden) stopRender();
+      else scheduleRender();
+    };
+    document.addEventListener('visibilitychange', handleVisibilityChange);
+    scheduleRender();
     const initializeRackPiece = () => {
       if (nextRackItemIndex >= RACK_PIECES.length) return;
       buildRackItem(nextRackItemIndex);
@@ -1263,6 +1291,8 @@ export const Rack3DSection = ({ onReady }) => {
     return () => {
       cancelAnimationFrame(frameId);
       cancelAnimationFrame(initFrameId);
+      observer?.disconnect();
+      document.removeEventListener('visibilitychange', handleVisibilityChange);
       window.removeEventListener('resize', resize);
       canvas.removeEventListener('wheel', handleCanvasWheel);
       const materialTextures = new Set();
@@ -1506,7 +1536,6 @@ export const Rack3DSection = ({ onReady }) => {
 
   return (
     <section
-      id="rack-3d"
       aria-label="Interactive 3D clothing rack"
       className="relative h-screen min-h-[640px] overflow-hidden bg-[#F5F1EA]"
       style={{ height: '100svh' }}

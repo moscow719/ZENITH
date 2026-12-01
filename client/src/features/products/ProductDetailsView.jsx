@@ -227,7 +227,15 @@ export default function ProductDetailsView() {
                     activeImage === image ? 'border-[#141413]' : 'border-[#141413]/10 opacity-65 hover:opacity-100'
                   }`}
                 >
-                  <img src={image} alt="" className="h-full w-full object-cover" />
+                  <img
+                    src={image}
+                    alt=""
+                    loading={index === 0 ? 'eager' : 'lazy'}
+                    decoding="async"
+                    width="800"
+                    height="1000"
+                    className="h-full w-full object-cover"
+                  />
                 </button>
               ))}
             </div>
@@ -237,6 +245,10 @@ export default function ProductDetailsView() {
                 <img
                   src={activeImage}
                   alt={product.title}
+                  loading="eager"
+                  decoding="async"
+                  width="800"
+                  height="1000"
                   className="h-full min-h-[360px] w-full object-cover object-center sm:min-h-[520px] lg:min-h-[640px]"
                 />
               ) : (
@@ -487,7 +499,15 @@ export default function ProductDetailsView() {
 
             <div className="relative min-h-64 overflow-hidden bg-[#EDE7DC] sm:min-h-80">
               {imageList[1] || imageList[0] ? (
-                <img src={imageList[1] || imageList[0]} alt={`${product.title} detail`} className="absolute inset-0 h-full w-full object-cover" />
+                <img
+                  src={imageList[1] || imageList[0]}
+                  alt={`${product.title} detail`}
+                  loading="lazy"
+                  decoding="async"
+                  width="800"
+                  height="1000"
+                  className="absolute inset-0 h-full w-full object-cover"
+                />
               ) : (
                 <div className="flex min-h-64 items-center justify-center text-[9px] uppercase tracking-[0.15em] text-[#77736C]">Atelier Wardrobe</div>
               )}
@@ -518,6 +538,9 @@ export default function ProductDetailsView() {
                       src={related.images?.front || '/image_e98eb2.jpg'}
                       alt={related.title}
                       loading="lazy"
+                      decoding="async"
+                      width="800"
+                      height="1000"
                       className="h-full w-full object-cover transition duration-500 group-hover:scale-[1.04]"
                     />
                   </div>
@@ -569,7 +592,7 @@ export default function ProductDetailsView() {
       {zoomOpen && activeImage && (
         <div className="fixed inset-0 z-[100] flex items-center justify-center bg-[#141413]/95 p-4" onClick={() => setZoomOpen(false)}>
           <button type="button" onClick={() => setZoomOpen(false)} aria-label="Close image zoom" className="absolute right-4 top-4 z-10 flex h-10 w-10 items-center justify-center border border-white/30 text-xl text-white">×</button>
-          <img src={activeImage} alt={product.title} className="max-h-full max-w-full object-contain" />
+          <img src={activeImage} alt={product.title} loading="eager" decoding="async" width="800" height="1000" className="max-h-full max-w-full object-contain" />
         </div>
       )}
     </div>
