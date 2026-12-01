@@ -1557,8 +1557,8 @@ export const Rack3DSection = ({ onReady }) => {
         </div>
       ) : (
         <>
-          <div className="pointer-events-none absolute inset-x-0 top-[5.75rem] z-30 flex items-start justify-between gap-3 px-3 sm:px-8">
-            <div className="pointer-events-auto flex max-w-[calc(100%-3.5rem)] flex-wrap items-center gap-1.5 rounded-full border border-[#141413]/10 bg-[#F5F1EA]/90 p-1.5 shadow-md backdrop-blur-md sm:gap-2">
+          <div className="pointer-events-none absolute inset-x-0 top-[5.25rem] z-30 flex items-start justify-between gap-2 px-2 sm:top-[5.75rem] sm:gap-3 sm:px-8">
+            <div className="pointer-events-auto flex min-w-0 max-w-[calc(100%-3rem)] flex-wrap items-center gap-1 rounded-2xl border border-[#141413]/10 bg-[#F5F1EA]/90 p-1 shadow-md backdrop-blur-md sm:gap-2 sm:rounded-full sm:p-1.5">
               <span className="hidden items-center gap-1.5 px-2 text-[10px] font-semibold text-[#4E4B45] sm:inline-flex">
                 <span aria-hidden="true">◉</span>
                 Drag 360° • Scroll to zoom
@@ -1567,7 +1567,7 @@ export const Rack3DSection = ({ onReady }) => {
                 type="button"
                 onClick={() => setAutoSpin((current) => !current)}
                 aria-pressed={autoSpin}
-                className={`rounded-full px-2.5 py-2 text-[10px] font-bold transition sm:px-3 ${
+                className={`whitespace-nowrap rounded-full px-2 py-2 text-[9px] font-bold transition sm:px-3 sm:text-[10px] ${
                   autoSpin
                     ? 'bg-[#141413] text-[#F5F1EA]'
                     : 'bg-[#EDE7DC] text-[#141413]'
@@ -1579,7 +1579,7 @@ export const Rack3DSection = ({ onReady }) => {
                 type="button"
                 onClick={() => handleZoom(-0.15)}
                 aria-label="Zoom out"
-                className="h-8 w-8 rounded-full border border-[#141413]/10 bg-[#EDE7DC] text-sm font-bold hover:bg-white"
+                className="h-8 w-8 shrink-0 rounded-full border border-[#141413]/10 bg-[#EDE7DC] text-sm font-bold hover:bg-white"
               >
                 −
               </button>
@@ -1587,7 +1587,7 @@ export const Rack3DSection = ({ onReady }) => {
                 type="button"
                 onClick={() => handleZoom(0.15)}
                 aria-label="Zoom in"
-                className="h-8 w-8 rounded-full border border-[#141413]/10 bg-[#EDE7DC] text-sm font-bold hover:bg-white"
+                className="h-8 w-8 shrink-0 rounded-full border border-[#141413]/10 bg-[#EDE7DC] text-sm font-bold hover:bg-white"
               >
                 +
               </button>
@@ -1604,7 +1604,7 @@ export const Rack3DSection = ({ onReady }) => {
                   setZoomLevel(1);
                   setAutoSpin(false);
                 }}
-                className="rounded-full border border-[#141413]/10 bg-[#EDE7DC] px-3 py-2 text-[10px] font-bold hover:bg-white"
+                className="whitespace-nowrap rounded-full border border-[#141413]/10 bg-[#EDE7DC] px-2 py-2 text-[9px] font-bold hover:bg-white sm:px-3 sm:text-[10px]"
               >
                 Reset
               </button>
@@ -1614,7 +1614,7 @@ export const Rack3DSection = ({ onReady }) => {
               type="button"
               onClick={closeInspector}
               aria-label="Close 3D inspection"
-              className="pointer-events-auto flex h-10 w-10 shrink-0 items-center justify-center rounded-full bg-[#141413] text-lg text-[#F5F1EA] shadow-lg transition hover:scale-105 hover:bg-neutral-800"
+              className="pointer-events-auto flex h-9 w-9 shrink-0 items-center justify-center rounded-full bg-[#141413] text-lg text-[#F5F1EA] shadow-lg transition hover:scale-105 hover:bg-neutral-800 sm:h-10 sm:w-10"
             >
               ×
             </button>
@@ -1649,7 +1649,7 @@ export const Rack3DSection = ({ onReady }) => {
             aria-label="Garment details"
             className="absolute inset-x-0 bottom-3 z-30 px-3 sm:bottom-5 sm:px-6"
           >
-            <div className="mx-auto max-h-[calc(100svh-11rem)] max-w-xl overflow-y-auto rounded-3xl border border-[#141413]/10 bg-[#F5F1EA]/95 p-4 shadow-2xl shadow-black/15 backdrop-blur-xl sm:p-6">
+            <div className="mx-auto max-h-[calc(100svh-10rem)] min-w-0 max-w-xl overflow-y-auto rounded-3xl border border-[#141413]/10 bg-[#F5F1EA]/95 p-3 shadow-2xl shadow-black/15 backdrop-blur-xl sm:max-h-[calc(100svh-11rem)] sm:p-6">
               <div className="flex items-start justify-between gap-4 border-b border-[#141413]/10 pb-3.5">
                 <div className="min-w-0">
                   <span className="block text-[10px] font-semibold uppercase tracking-[0.22em] text-[#77736C]">
@@ -1671,7 +1671,7 @@ export const Rack3DSection = ({ onReady }) => {
                 </span>
               </div>
 
-              <div className="mt-3.5 grid grid-cols-1 items-start gap-3.5 sm:grid-cols-2 sm:gap-5">
+              <div className="mt-3.5 grid min-w-0 grid-cols-1 items-start gap-3.5 sm:grid-cols-2 sm:gap-5">
                 <div>
                   <div className="mb-1.5 flex items-center justify-between gap-2">
                     <div className="flex items-center gap-2">

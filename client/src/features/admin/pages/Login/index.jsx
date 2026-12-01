@@ -32,10 +32,10 @@ export default function AdminLogin({ onLoginSuccess, notice = "" }) {
   };
 
   return (
-    <div className="min-h-screen flex items-center justify-center bg-zinc-950 p-4 text-zinc-100">
+    <div className="flex min-h-screen min-w-0 max-w-full items-center justify-center overflow-x-hidden bg-zinc-950 p-3 text-zinc-100 sm:p-4">
       <form
         onSubmit={handleSubmit}
-        className="w-full max-w-md rounded-2xl border border-zinc-800 bg-zinc-900 p-6 shadow-xl space-y-4"
+        className="w-full min-w-0 max-w-md space-y-4 rounded-2xl border border-zinc-800 bg-zinc-900 p-4 shadow-xl sm:p-6"
       >
         <div>
           <p className="text-xs uppercase tracking-wider text-zinc-400">Atelier Wardrobe</p>

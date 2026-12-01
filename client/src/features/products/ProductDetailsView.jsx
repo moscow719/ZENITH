@@ -190,16 +190,16 @@ export default function ProductDetailsView() {
   return (
     <div className="fixed inset-0 z-50 overflow-y-auto bg-[#F5F1EA] text-[#141413]">
       <header className="sticky top-0 z-30 border-b border-[#141413]/10 bg-[#F5F1EA]/95 backdrop-blur-md">
-        <div className="mx-auto flex max-w-7xl items-center justify-between gap-4 px-4 py-3 sm:px-7 lg:px-10">
-          <div>
+        <div className="mx-auto flex min-w-0 max-w-7xl items-center justify-between gap-3 px-3 py-3 sm:gap-4 sm:px-7 lg:px-10">
+          <div className="min-w-0">
             <p className="text-[8px] uppercase tracking-[0.24em] text-[#77736C]">Atelier Wardrobe</p>
-            <p className="atelier-serif text-lg sm:text-xl">Product Details</p>
+            <p className="atelier-serif truncate text-lg sm:text-xl">Product Details</p>
           </div>
           <button
             type="button"
             onClick={closeProductDetails}
             aria-label="Close product details"
-            className="flex h-10 w-10 items-center justify-center border border-[#141413]/20 text-xl transition hover:bg-[#141413] hover:text-[#F5F1EA]"
+            className="flex h-10 w-10 shrink-0 items-center justify-center border border-[#141413]/20 text-xl transition hover:bg-[#141413] hover:text-[#F5F1EA]"
           >
             ×
           </button>
@@ -213,8 +213,8 @@ export default function ProductDetailsView() {
       )}
 
       <main className="mx-auto max-w-7xl px-4 pb-16 pt-5 sm:px-7 sm:pt-8 lg:px-10">
-        <section className="grid grid-cols-1 gap-7 lg:grid-cols-2 lg:gap-14">
-          <div className="grid grid-cols-[58px_minmax(0,1fr)] gap-3 sm:grid-cols-[76px_minmax(0,1fr)] sm:gap-4">
+        <section className="grid min-w-0 grid-cols-1 gap-7 lg:grid-cols-2 lg:gap-14">
+          <div className="grid min-w-0 grid-cols-[48px_minmax(0,1fr)] gap-2 sm:grid-cols-[76px_minmax(0,1fr)] sm:gap-4">
             <div className="flex max-h-[680px] flex-col gap-2 overflow-y-auto">
               {imageList.map((image, index) => (
                 <button
@@ -336,7 +336,7 @@ export default function ProductDetailsView() {
                   Size Guide
                 </button>
               </div>
-              <div className="mt-3 grid grid-cols-6 gap-2">
+              <div className="mt-3 grid grid-cols-3 gap-2 sm:grid-cols-6">
                 {SIZE_OPTIONS.map((size) => {
                   const stock = stockForSize(size);
                   const unavailable = hasSizeStock && stock <= 0;
@@ -366,12 +366,12 @@ export default function ProductDetailsView() {
               )}
             </div>
 
-            <div className="mt-6 flex gap-2">
+            <div className="mt-6 flex flex-col gap-2 sm:flex-row">
               <button
                 type="button"
                 onClick={handleAddToBag}
                 disabled={!selectedSizeInStock}
-                className="min-h-14 flex-1 bg-[#141413] px-5 text-[10px] font-semibold uppercase tracking-[0.18em] text-[#F5F1EA] transition hover:bg-[#343431] disabled:cursor-not-allowed disabled:opacity-40"
+                className="min-h-14 w-full flex-1 bg-[#141413] px-4 text-[10px] font-semibold uppercase tracking-[0.14em] text-[#F5F1EA] transition hover:bg-[#343431] disabled:cursor-not-allowed disabled:opacity-40 sm:px-5 sm:tracking-[0.18em]"
               >
                 Add to Bag · ${currentPrice.toFixed(2)}
               </button>
@@ -380,7 +380,7 @@ export default function ProductDetailsView() {
                 onClick={() => toggleWishlist(product)}
                 aria-pressed={isWishlisted}
                 aria-label={isWishlisted ? 'Remove from wishlist' : 'Add to wishlist'}
-                className={`flex min-h-14 w-14 shrink-0 items-center justify-center border text-xl transition ${
+                className={`flex min-h-14 w-full shrink-0 items-center justify-center border text-xl transition sm:w-14 ${
                   isWishlisted
                     ? 'border-[#141413] bg-[#141413] text-[#F5F1EA]'
                     : 'border-[#141413]/20 hover:bg-[#EDE7DC]'

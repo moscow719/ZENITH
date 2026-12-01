@@ -138,29 +138,29 @@ const StorefrontContent = () => {
   };
 
   return (
-    <div className="min-h-screen bg-[#F5F1EA] text-[#141413] flex flex-col">
+    <div className="flex min-h-screen min-w-0 max-w-full flex-col overflow-x-hidden bg-[#F5F1EA] text-[#141413]">
       <header className="pointer-events-none fixed inset-x-0 top-0 z-40">
-        <div className="mx-auto flex h-16 max-w-7xl items-center justify-between gap-2 px-3 sm:h-20 sm:px-6 lg:px-8">
+        <div className="mx-auto flex h-16 min-w-0 max-w-7xl items-center justify-between gap-1 px-3 sm:h-20 sm:gap-2 sm:px-6 lg:px-8">
           <a
             href="#rack-3d"
-            className="atelier-brand pointer-events-auto shrink-0 text-[13px] italic tracking-[0.14em] sm:text-lg sm:tracking-[0.18em]"
+            className="atelier-brand pointer-events-auto min-w-0 shrink text-[13px] italic tracking-[0.1em] sm:text-lg sm:tracking-[0.18em]"
           >
-            ATELIER WARDROBE
+            <span className="block truncate">ATELIER WARDROBE</span>
           </a>
 
           <nav
             aria-label="Main navigation"
-            className="rack-navigation pointer-events-auto flex items-center gap-0.5 rounded-full border border-[#141413]/10 bg-[#F5F1EA]/90 px-1.5 py-1 text-[9px] font-semibold tracking-wide text-[#141413]/80 shadow-sm backdrop-blur-md sm:gap-1.5 sm:px-3 sm:text-[11px] sm:tracking-wider"
+            className="rack-navigation pointer-events-auto flex min-w-0 shrink items-center gap-0.5 rounded-full border border-[#141413]/10 bg-[#F5F1EA]/90 px-1 py-1 text-[9px] font-semibold tracking-wide text-[#141413]/80 shadow-sm backdrop-blur-md sm:gap-1.5 sm:px-3 sm:text-[11px] sm:tracking-wider"
           >
             <a
               href="#rack-3d"
-              className="rounded-full px-2.5 py-2 transition hover:bg-white hover:text-[#141413] sm:px-3.5"
+              className="whitespace-nowrap rounded-full px-2 py-2 transition hover:bg-white hover:text-[#141413] sm:px-3.5"
             >
               Rack
             </a>
             <a
               href="#catalog"
-              className="rounded-full px-2.5 py-2 transition hover:bg-white hover:text-[#141413] sm:px-3.5"
+              className="whitespace-nowrap rounded-full px-2 py-2 transition hover:bg-white hover:text-[#141413] sm:px-3.5"
             >
               Shop All
             </a>
@@ -178,7 +178,7 @@ const StorefrontContent = () => {
             </a>
           </nav>
 
-          <div className="pointer-events-auto flex shrink-0 items-center gap-1.5 sm:gap-2">
+          <div className="pointer-events-auto flex shrink-0 items-center gap-1 sm:gap-2">
             <button
               type="button"
               title="Track Order"
@@ -187,7 +187,7 @@ const StorefrontContent = () => {
                 dismissBagToast();
                 openOrderTracking();
               }}
-              className="flex items-center gap-1.5 rounded-full border border-[#141413]/15 bg-[#F5F1EA]/90 px-2.5 py-2 text-[10px] font-semibold tracking-wide text-[#141413] shadow-sm backdrop-blur-md transition hover:bg-[#141413] hover:text-[#F5F1EA] sm:gap-2 sm:px-3.5 sm:text-xs"
+              className="flex shrink-0 items-center gap-1 rounded-full border border-[#141413]/15 bg-[#F5F1EA]/90 px-2 py-2 text-[10px] font-semibold tracking-wide text-[#141413] shadow-sm backdrop-blur-md transition hover:bg-[#141413] hover:text-[#F5F1EA] sm:gap-2 sm:px-3.5 sm:text-xs"
             >
               <svg aria-hidden="true" className="h-4 w-4" fill="none" stroke="currentColor" strokeWidth="1.7" viewBox="0 0 24 24">
                 <path strokeLinecap="round" strokeLinejoin="round" d="M3 7h11v10H3zM14 10h4l3 3v4h-7zM7 19a2 2 0 1 0 0-4 2 2 0 0 0 0 4ZM18 19a2 2 0 1 0 0-4 2 2 0 0 0 0 4Z" />
@@ -198,7 +198,7 @@ const StorefrontContent = () => {
               type="button"
               aria-label={`Open bag, ${totalBagItems} items`}
               onClick={() => openBag('bag')}
-              className="flex items-center gap-2 rounded-full border border-[#141413]/15 bg-[#F5F1EA]/90 px-2.5 py-2 text-[10px] font-semibold tracking-wide text-[#141413] shadow-sm backdrop-blur-md transition hover:bg-[#141413] hover:text-[#F5F1EA] sm:gap-2.5 sm:px-4 sm:text-xs"
+              className="flex shrink-0 items-center gap-1.5 rounded-full border border-[#141413]/15 bg-[#F5F1EA]/90 px-2 py-2 text-[10px] font-semibold tracking-wide text-[#141413] shadow-sm backdrop-blur-md transition hover:bg-[#141413] hover:text-[#F5F1EA] sm:gap-2.5 sm:px-4 sm:text-xs"
             >
               <svg
                 aria-hidden="true"
