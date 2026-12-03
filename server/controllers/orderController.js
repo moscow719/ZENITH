@@ -168,7 +168,6 @@ const createOrderRecord = async (req, res, session = null) => {
       items,
       discountCode,
       paymentMethod = 'cod',
-      checkoutToken,
     } = req.body || {};
 
     if (
@@ -223,11 +222,6 @@ const createOrderRecord = async (req, res, session = null) => {
       throw new Error('Please provide a valid phone number');
     }
 
-    if (typeof checkoutToken !== 'string' || !/^[a-f\d]{64}$/i.test(checkoutToken)) {
-      res.status(403);
-      throw new Error('Verify your email before placing the order');
-    }
-
     if (!Order.schema.path('paymentMethod').enumValues.includes(paymentMethod)) {
       res.status(400);
       throw new Error('Invalid payment method');
@@ -280,23 +274,6 @@ const createOrderRecord = async (req, res, session = null) => {
     ) {
       res.status(400);
       throw new Error('Please provide your full name, not a city name');
-    }
-
-    const checkoutTokenHash = hashCheckoutToken(checkoutToken);
-    const previousVerification = await attachSession(
-      CheckoutVerification.findOne({
-        checkoutTokenHash,
-        email: normalizedCustomer.email,
-        phone: normalizePhone(normalizedCustomer.phone),
-        verifiedAt: { $ne: null },
-        consumedAt: { $ne: null },
-        expiresAt: { $gt: new Date() },
-        order: { $ne: null },
-      })
-    );
-    if (previousVerification?.order) {
-      const previousOrder = await attachSession(Order.findById(previousVerification.order));
-      if (previousOrder) return previousOrder;
     }
 
     if (!Array.isArray(items) || items.length === 0) {
@@ -404,23 +381,6 @@ const createOrderRecord = async (req, res, session = null) => {
         quantity: qty,
         image: item.image || product.images?.front || '',
       });
-    }
-
-    const verification = await CheckoutVerification.findOneAndUpdate(
-      {
-        checkoutTokenHash,
-        email: normalizedCustomer.email,
-        phone: normalizePhone(normalizedCustomer.phone),
-        verifiedAt: { $ne: null },
-        consumedAt: null,
-        expiresAt: { $gt: new Date() },
-      },
-      { $set: { consumedAt: new Date() } },
-      { new: true, session }
-    );
-    if (!verification) {
-      res.status(403);
-      throw new Error('Verify your email before placing the order');
     }
 
     for (const demand of stockDemands.values()) {
@@ -583,15 +543,6 @@ const createOrderRecord = async (req, res, session = null) => {
       await InventoryLog.create(inventoryLogs, orderOptions);
     } else {
       await InventoryLog.create(inventoryLogs);
-    }
-
-    const linkedVerification = await CheckoutVerification.updateOne(
-      { _id: verification._id, order: null },
-      { $set: { order: order._id } },
-      session ? { session } : undefined
-    );
-    if (linkedVerification.modifiedCount !== 1) {
-      throw new Error('Checkout verification could not be linked to the order');
     }
 
     return order;
