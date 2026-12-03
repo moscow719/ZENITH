@@ -16,6 +16,11 @@ const Rack3DSection = lazy(() =>
 const CatalogSection = lazy(() =>
   import('./features/catalog/CatalogSection').then((module) => ({ default: module.CatalogSection }))
 );
+const CustomerReviewsSection = lazy(() =>
+  import('./features/reviews/CustomerReviewsSection').then((module) => ({
+    default: module.CustomerReviewsSection,
+  }))
+);
 const CartCheckoutDrawer = lazy(() =>
   import('./features/cart/CartCheckoutDrawer').then((module) => ({ default: module.CartCheckoutDrawer }))
 );
@@ -296,6 +301,9 @@ const StorefrontContent = () => {
         </div>
         <Suspense fallback={<StoreSectionFallback label={t('Loading the collection')} className="min-h-[35vh]" />}>
           <CatalogSection />
+        </Suspense>
+        <Suspense fallback={<StoreSectionFallback label={t('Loading reviews')} className="min-h-[28vh]" />}>
+          <CustomerReviewsSection />
         </Suspense>
       </main>
 

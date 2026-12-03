@@ -14,6 +14,7 @@ const adminRoutes = require('./routes/admin.routes');
 const categoryRoutes = require('./routes/category.routes');
 const couponRoutes = require('./routes/coupon.routes');
 const shippingRoutes = require('./routes/shipping.routes');
+const reviewRoutes = require('./routes/review.routes');
 
 const app = express();
 app.use((req, res, next) => {
@@ -78,6 +79,7 @@ app.use('/api/admin', adminRoutes);
 app.use('/api/categories', categoryRoutes);
 app.use('/api/coupons', couponRoutes);
 app.use('/api/shipping', shippingRoutes);
+app.use('/api/reviews', reviewRoutes);
 
 app.use(notFound);
 app.use(errorHandler);
