@@ -83,10 +83,6 @@ export const CartCheckoutDrawer = ({ isOpen, initialStep = 'bag', onClose }) => 
   const [appliedCoupon, setAppliedCoupon] = useState(null);
   const [couponError, setCouponError] = useState('');
   const [isApplyingCoupon, setIsApplyingCoupon] = useState(false);
-  const [verificationChallengeId, setVerificationChallengeId] = useState('');
-  const [verificationCode, setVerificationCode] = useState('');
-  const [verificationMessage, setVerificationMessage] = useState('');
-  const [checkoutToken, setCheckoutToken] = useState('');
 
   const [customerInfo, setCustomerInfo] = useState({
     fullName: '',
@@ -115,12 +111,6 @@ export const CartCheckoutDrawer = ({ isOpen, initialStep = 'bag', onClose }) => 
 
   const updateCustomerField = (field, value) => {
     setCustomerInfo((current) => ({ ...current, [field]: value }));
-    if (field === 'email' || field === 'phone') {
-      setVerificationChallengeId('');
-      setVerificationCode('');
-      setVerificationMessage('');
-      setCheckoutToken('');
-    }
   };
 
   const handleClose = useCallback(() => {
@@ -249,31 +239,6 @@ export const CartCheckoutDrawer = ({ isOpen, initialStep = 'bag', onClose }) => 
 
     setIsSubmitting(true);
     try {
-      let verifiedCheckoutToken = checkoutToken;
-      if (!verificationChallengeId) {
-        const response = await storeApi.requestCheckoutVerification({
-          email: customerInfo.email.trim(),
-          phone: customerInfo.phone.trim(),
-        });
-        if (!response?.challengeId) throw new Error(t('Please try again'));
-        setVerificationChallengeId(response.challengeId);
-        setVerificationCode('');
-        setVerificationMessage(t('Verification code sent to your email.'));
-        return;
-      }
-
-      if (!verifiedCheckoutToken) {
-        const verification = await storeApi.verifyCheckoutVerification({
-          challengeId: verificationChallengeId,
-          email: customerInfo.email.trim(),
-          phone: customerInfo.phone.trim(),
-          code: verificationCode.trim(),
-        });
-        verifiedCheckoutToken = verification?.checkoutToken || '';
-        if (!verifiedCheckoutToken) throw new Error(t('Please try again'));
-        setCheckoutToken(verifiedCheckoutToken);
-      }
-
       const payload = {
         customer: {
           fullName: customerInfo.fullName.trim(),
@@ -296,7 +261,6 @@ export const CartCheckoutDrawer = ({ isOpen, initialStep = 'bag', onClose }) => 
         })),
         paymentMethod: customerInfo.paymentMethod,
         discountCode: appliedCoupon ? couponCode.trim() : undefined,
-        checkoutToken: verifiedCheckoutToken,
       };
 
       const res = await storeApi.createOrder(payload);
@@ -306,27 +270,6 @@ export const CartCheckoutDrawer = ({ isOpen, initialStep = 'bag', onClose }) => 
       setStep('receipt');
     } catch (err) {
       setFormError(err.message || t('Failed to place order. Please try again.'));
-    } finally {
-      setIsSubmitting(false);
-    }
-  };
-
-  const handleResendVerificationCode = async () => {
-    setFormError('');
-    setVerificationMessage('');
-    setIsSubmitting(true);
-    try {
-      const response = await storeApi.requestCheckoutVerification({
-        email: customerInfo.email.trim(),
-        phone: customerInfo.phone.trim(),
-      });
-      if (!response?.challengeId) throw new Error(t('Please try again'));
-      setVerificationChallengeId(response.challengeId);
-      setVerificationCode('');
-      setCheckoutToken('');
-      setVerificationMessage(t('Verification code sent to your email.'));
-    } catch (error) {
-      setFormError(error.message || t('Please try again'));
     } finally {
       setIsSubmitting(false);
     }
@@ -454,42 +397,6 @@ export const CartCheckoutDrawer = ({ isOpen, initialStep = 'bag', onClose }) => 
                   {formError}
                 </div>
               )}
-              {verificationMessage ? (
-                <p role="status" className="rounded-xl border border-emerald-300 bg-emerald-50 px-4 py-3 text-sm text-emerald-800">
-                  {verificationMessage}
-                </p>
-              ) : null}
-              {verificationChallengeId ? (
-                <div>
-                  <label htmlFor="checkout-verification-code" className="mb-1.5 block text-xs font-medium uppercase tracking-wider text-[#141413]/70">
-                    {t('Email verification code')} *
-                  </label>
-                  <div className="flex flex-col gap-2 sm:flex-row">
-                    <input
-                      id="checkout-verification-code"
-                      type="text"
-                      inputMode="numeric"
-                      autoComplete="one-time-code"
-                      dir="ltr"
-                      maxLength={6}
-                      required={!checkoutToken}
-                      value={verificationCode}
-                      onChange={(event) => setVerificationCode(event.target.value.replace(/\D/g, '').slice(0, 6))}
-                      className="min-w-0 flex-1 rounded-xl border border-[#141413]/20 bg-[#FAF8F5] px-4 py-2.5 text-sm tracking-[0.3em] outline-none focus:border-[#141413]"
-                    />
-                    {!checkoutToken ? (
-                      <button
-                        type="button"
-                        onClick={handleResendVerificationCode}
-                        disabled={isSubmitting}
-                        className="rounded-xl border border-[#141413]/20 px-4 py-2 text-xs font-medium hover:bg-[#141413]/5 disabled:opacity-50"
-                      >
-                        {t('Resend code')}
-                      </button>
-                    ) : null}
-                  </div>
-                </div>
-              ) : null}
 
               <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
                 <div>
@@ -674,13 +581,7 @@ export const CartCheckoutDrawer = ({ isOpen, initialStep = 'bag', onClose }) => 
                 disabled={isSubmitting || cart.length === 0}
                 className="w-full rounded-full bg-[#141413] py-3.5 text-sm font-medium text-[#F5F1EA] transition hover:bg-[#141413]/90 disabled:cursor-not-allowed disabled:opacity-50"
               >
-                {isSubmitting
-                  ? t('Processing checkout...')
-                  : checkoutToken
-                    ? t('Place Order')
-                    : verificationChallengeId
-                      ? t('Verify code and place order')
-                      : t('Send verification code')}
+                {isSubmitting ? t('Processing checkout...') : t('Place Order')}
               </button>
 
               <div className="flex items-center justify-center gap-2 text-xs text-[#141413]/60">
