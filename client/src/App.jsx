@@ -2,6 +2,7 @@ import React, { lazy, Suspense, useCallback, useEffect, useMemo, useState } from
 import { StoreProvider, useStore } from './context/StoreContext';
 import { useLanguage } from './context/LanguageContext';
 import LanguageSwitcher from './components/LanguageSwitcher';
+import { StoreFooter } from './components/StoreFooter';
 import { useDocumentMeta } from './hooks/useDocumentMeta';
 import {
   DEFAULT_OG_IMAGE,
@@ -302,20 +303,14 @@ const StorefrontContent = () => {
         <Suspense fallback={<StoreSectionFallback label={t('Loading the collection')} className="min-h-[35vh]" />}>
           <CatalogSection />
         </Suspense>
-        <Suspense fallback={<StoreSectionFallback label={t('Loading reviews')} className="min-h-[28vh]" />}>
-          <CustomerReviewsSection />
-        </Suspense>
+        <div id="customer-reviews">
+          <Suspense fallback={<StoreSectionFallback label={t('Loading reviews')} className="min-h-[28vh]" />}>
+            <CustomerReviewsSection />
+          </Suspense>
+        </div>
       </main>
 
-      <footer
-        id="about"
-        className="mt-12 border-t border-[#141413]/15 bg-[#EDE7DC] px-4 py-8 sm:px-6 lg:px-8"
-      >
-        <div className="max-w-7xl mx-auto flex flex-col sm:flex-row items-center justify-between gap-4 text-xs text-[#6E6A63]">
-          <p className="uppercase tracking-[0.18em] text-[#141413]">ATELIER WARDROBE</p>
-          <p>{t('Structured Heavyweight Apparel — MERN Stack Edition')}</p>
-        </div>
-      </footer>
+      <StoreFooter />
 
       {bagOpen && (
         <Suspense fallback={<OverlayFallback label={t('Opening your bag')} />}>
