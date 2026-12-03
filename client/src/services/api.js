@@ -1,23 +1,14 @@
 import { API_BASE_URL } from './apiBaseUrl';
 
-const getToken = () => {
-  try {
-    return localStorage.getItem('atelier_token');
-  } catch {
-    return null;
-  }
-};
-
 export const apiRequest = async (endpoint, options = {}) => {
-  const token = getToken();
   const headers = {
     'Content-Type': 'application/json',
-    ...(token ? { Authorization: `Bearer ${token}` } : {}),
     ...(options.headers || {}),
   };
 
   const response = await fetch(`${API_BASE_URL}${endpoint}`, {
     ...options,
+    credentials: 'include',
     headers,
   });
 
@@ -43,6 +34,16 @@ export const storeApi = {
     }),
   getShippingZones: () => apiRequest('/store/shipping-zones'),
   getSettings: () => apiRequest('/store/settings'),
+  requestCheckoutVerification: (payload) =>
+    apiRequest('/orders/checkout-verification', {
+      method: 'POST',
+      body: JSON.stringify(payload),
+    }),
+  verifyCheckoutVerification: (payload) =>
+    apiRequest('/orders/checkout-verification/verify', {
+      method: 'POST',
+      body: JSON.stringify(payload),
+    }),
   createOrder: (payload) =>
     apiRequest('/orders', {
       method: 'POST',

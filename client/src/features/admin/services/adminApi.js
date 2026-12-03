@@ -3,34 +3,20 @@ import { API_BASE_URL as BASE_URL } from "../../../services/apiBaseUrl";
 export const ADMIN_SESSION_INVALID_EVENT = "atelier:admin-session-invalid";
 
 const clearSession = () => {
-  try {
-    localStorage.removeItem("aw_admin_token");
-  } catch {
-    // Storage may be unavailable in restricted browser contexts.
-  }
   if (typeof window !== "undefined") {
     window.dispatchEvent(new Event(ADMIN_SESSION_INVALID_EVENT));
   }
 };
 
-const getToken = () => {
-  try {
-    return localStorage.getItem("aw_admin_token") || "";
-  } catch {
-    return "";
-  }
-};
-
 const request = async (endpoint, options = {}) => {
-  const token = getToken();
   const headers = {
     "Content-Type": "application/json",
-    ...(token ? { Authorization: `Bearer ${token}` } : {}),
     ...(options.headers || {}),
   };
 
   const response = await fetch(`${BASE_URL}${endpoint}`, {
     ...options,
+    credentials: "include",
     headers,
   });
 
@@ -59,11 +45,16 @@ export const adminApi = {
       method: "POST",
       body: JSON.stringify(credentials),
     }),
+  logout: async () => {
+    const data = await request("/auth/logout", { method: "POST" });
+    clearSession();
+    return data;
+  },
   getMe: () => request("/auth/me"),
 
   getDashboardStats: () => request("/admin/dashboard"),
 
-  // Optional { page, limit } enables server-side pagination; omit for the full list.
+  // List endpoints are paginated by default; pass { page, limit } to browse results.
   getProducts: (params) => request(withQuery("/products?includeInactive=true", params)),
   adjustProductStock: (id, payload) =>
     request(`/products/${id}/stock`, {
@@ -84,6 +75,7 @@ export const adminApi = {
   deleteCategory: (id) => request(`/categories/${id}`, { method: "DELETE" }),
 
   getOrders: (params) => request(withQuery("/orders", params)),
+  getCustomers: (params) => request(withQuery("/admin/customers", params)),
   getOrderById: (id) => request(`/orders/${id}`),
   updateOrderStatus: (id, status) =>
     request(`/orders/${id}/status`, {

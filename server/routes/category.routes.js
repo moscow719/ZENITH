@@ -3,9 +3,9 @@ const { getCategories, createCategory, updateCategory, deleteCategory } = requir
 const { protect, authorize } = require('../middleware/authMiddleware');
 
 const router = express.Router();
-router.get('/', protect, authorize('admin', 'staff'), getCategories);
-router.post('/', protect, authorize('admin', 'staff'), createCategory);
-router.put('/:id', protect, authorize('admin', 'staff'), updateCategory);
+router.get('/', protect, authorize('admin'), getCategories);
+router.post('/', protect, authorize('admin'), createCategory);
+router.put('/:id', protect, authorize('admin'), updateCategory);
 router.delete('/:id', protect, authorize('admin'), deleteCategory);
 
 module.exports = router;

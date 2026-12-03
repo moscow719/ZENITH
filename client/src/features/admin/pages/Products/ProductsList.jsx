@@ -1,19 +1,27 @@
 import React, { useEffect, useState } from "react";
 import DataTable from "../../components/DataTable";
 import ConfirmModal from "../../components/ConfirmModal";
+import PaginationControls from "../../components/PaginationControls";
 import { adminApi } from "../../services/adminApi";
 
 export default function ProductsList({ onAddClick, onEditProduct }) {
   const [products, setProducts] = useState([]);
   const [loading, setLoading] = useState(true);
+  const [page, setPage] = useState(1);
+  const [pagination, setPagination] = useState({ page: 1, totalPages: 1, total: 0 });
   const [targetDelete, setTargetDelete] = useState(null);
   const [deleting, setDeleting] = useState(false);
 
   const fetchProducts = async () => {
     setLoading(true);
     try {
-      const data = await adminApi.getProducts();
-      setProducts(data?.products || data || []);
+      const data = await adminApi.getProducts({ page, limit: 25 });
+      setProducts(data?.products || []);
+      setPagination({
+        page: data?.page || page,
+        totalPages: data?.totalPages || 1,
+        total: data?.total || 0,
+      });
     } catch {
       setProducts([]);
     } finally {
@@ -23,7 +31,7 @@ export default function ProductsList({ onAddClick, onEditProduct }) {
 
   useEffect(() => {
     fetchProducts();
-  }, []);
+  }, [page]);
 
   const handleConfirmDelete = async () => {
     if (!targetDelete) return;
@@ -99,6 +107,11 @@ export default function ProductsList({ onAddClick, onEditProduct }) {
         columns={columns}
         rows={products}
         emptyText={loading ? "Loading products..." : "No products found."}
+      />
+      <PaginationControls
+        {...pagination}
+        onPageChange={setPage}
+        disabled={loading}
       />
 
       <ConfirmModal

@@ -7,23 +7,15 @@ const parsePositiveInt = (value) => {
   return Number.isSafeInteger(parsed) && parsed > 0 ? parsed : null;
 };
 
-/**
- * Reads optional `page` / `limit` query params.
- * When neither is supplied the request is treated as a legacy (unpaginated)
- * call so existing callers keep receiving the full list (up to `legacyLimit`).
- */
-const getPagination = (query = {}, { defaultLimit = 20, maxLimit = 100, legacyLimit = null } = {}) => {
+const getPagination = (query = {}, { defaultLimit = 20, maxLimit = 100 } = {}) => {
   const requestedPage = parsePositiveInt(query.page);
   const requestedLimit = parsePositiveInt(query.limit);
-  const hasPaginationParams = query.page !== undefined || query.limit !== undefined;
-
-  if (!hasPaginationParams) {
-    return { isPaginated: false, page: 1, limit: legacyLimit, skip: 0 };
-  }
-
   const limit = Math.min(requestedLimit ?? defaultLimit, maxLimit);
-  const page = requestedPage ?? 1;
-  return { isPaginated: true, page, limit, skip: (page - 1) * limit };
+  const page = Math.min(
+    requestedPage ?? 1,
+    Math.floor(Number.MAX_SAFE_INTEGER / limit)
+  );
+  return { page, limit, skip: (page - 1) * limit };
 };
 
 const buildPaginationMeta = ({ total, page, limit }) => {

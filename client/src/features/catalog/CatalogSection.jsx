@@ -7,7 +7,17 @@ const SIZES = ['S', 'M', 'L', 'XL'];
 
 export const CatalogSection = () => {
   const { t, formatPrice, productText } = useLanguage();
-  const { products, wishlist, toggleWishlist, addToCart, openProductDetails } = useStore();
+  const {
+    products,
+    wishlist,
+    toggleWishlist,
+    addToCart,
+    openProductDetails,
+    catalogHasMore,
+    catalogLoadingMore,
+    catalogLoadMoreError,
+    loadMoreCatalogProducts,
+  } = useStore();
   const [selectedCategory, setSelectedCategory] = useState('All');
   const [sortBy, setSortBy] = useState('featured');
   const [hoveredId, setHoveredId] = useState(null);
@@ -189,6 +199,21 @@ export const CatalogSection = () => {
           );
         })}
       </div>
+      {catalogLoadMoreError ? (
+        <p role="alert" className="mt-5 text-center text-sm text-red-700">{catalogLoadMoreError}</p>
+      ) : null}
+      {catalogHasMore ? (
+        <div className="mt-8 text-center">
+          <button
+            type="button"
+            onClick={loadMoreCatalogProducts}
+            disabled={catalogLoadingMore}
+            className="border border-[#141413]/30 px-6 py-3 text-xs uppercase tracking-[0.18em] text-[#141413] transition hover:bg-[#141413] hover:text-[#F5F1EA] disabled:cursor-wait disabled:opacity-60"
+          >
+            {catalogLoadingMore ? t('Loading...') : t('Load more products')}
+          </button>
+        </div>
+      ) : null}
     </section>
   );
 };

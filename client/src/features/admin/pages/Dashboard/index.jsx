@@ -22,39 +22,11 @@ export default function DashboardPage({ onNavigateInventory }) {
       try {
         const data = await adminApi.getDashboardStats();
         if (!active) return;
-        const needsOrderMetrics = data.pendingRevenue == null || data.actionableOrdersCount == null;
-        let metricOrders = [];
-        if (needsOrderMetrics) {
-          const orderData = await adminApi.getOrders();
-          if (!active) return;
-          const fetchedOrders = orderData?.orders ?? orderData;
-          metricOrders = Array.isArray(fetchedOrders) ? fetchedOrders : [];
-        }
-        const nonCancelledOrders = metricOrders.filter(
-          (order) => String(order.orderStatus || order.status).toLowerCase() !== "cancelled"
-        );
-        const pendingRevenue = data.pendingRevenue == null
-          ? nonCancelledOrders.reduce(
-            (sum, order) => sum + (order.paymentStatus === "pending" ? Number(order.totalAmount ?? order.total ?? 0) : 0),
-            0
-          )
-          : Number(data.pendingRevenue);
-        const actionableOrdersCount = data.actionableOrdersCount == null
-          ? nonCancelledOrders.filter((order) =>
-            ["pending", "confirmed", "processing"].includes(String(order.orderStatus || order.status).toLowerCase())
-          ).length
-          : Number(data.actionableOrdersCount);
-        const revenue = needsOrderMetrics
-          ? nonCancelledOrders.reduce(
-            (sum, order) => sum + (order.paymentStatus === "paid" ? Number(order.totalAmount ?? order.total ?? 0) : 0),
-            0
-          )
-          : Number(data.totalRevenue ?? data.revenue ?? 0);
         setStats({
-          revenue,
-          pendingRevenue,
-          ordersCount: Number(data.totalOrders ?? data.ordersCount ?? metricOrders.length),
-          actionableOrdersCount,
+          revenue: Number(data.totalRevenue ?? data.revenue ?? 0),
+          pendingRevenue: Number(data.pendingRevenue ?? 0),
+          ordersCount: Number(data.totalOrders ?? data.ordersCount ?? 0),
+          actionableOrdersCount: Number(data.actionableOrdersCount ?? 0),
           productsCount: Number(data.totalProducts ?? data.productsCount ?? 0),
           lowStockCount: Number(data.lowStockCount ?? 0),
           recentOrders: data.recentOrders || [],

@@ -24,10 +24,13 @@ const isLocalApiUrl = (value) => {
  */
 const resolveApiBaseUrl = () => {
   const configuredUrl = String(import.meta.env.VITE_API_URL || '').trim();
-  if (
-    configuredUrl &&
-    (import.meta.env.DEV || !isLocalApiUrl(configuredUrl))
-  ) {
+  if (import.meta.env.PROD && !configuredUrl) {
+    throw new Error('VITE_API_URL must be configured for production');
+  }
+  if (import.meta.env.PROD && isLocalApiUrl(configuredUrl)) {
+    throw new Error('VITE_API_URL must not point to localhost in production');
+  }
+  if (configuredUrl) {
     return configuredUrl.replace(/\/+$/, '');
   }
   return import.meta.env.DEV ? LOCAL_DEV_API_URL : SAME_ORIGIN_API_URL;

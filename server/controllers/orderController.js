@@ -1,10 +1,16 @@
 const mongoose = require('mongoose');
+const crypto = require('crypto');
 const Order = require('../models/Order');
 const Product = require('../models/Product');
 const Coupon = require('../models/Coupon');
 const ShippingZone = require('../models/ShippingZone');
 const StoreSettings = require('../models/StoreSettings');
 const InventoryLog = require('../models/InventoryLog');
+const CheckoutVerification = require('../models/CheckoutVerification');
+const {
+  assertCheckoutVerificationMailerConfigured,
+  sendCheckoutVerificationCode,
+} = require('../services/checkoutVerificationMailer');
 const { getPagination, buildPaginationMeta } = require('../utils/pagination');
 
 const ORDER_PAGE_DEFAULT_LIMIT = 20;
@@ -12,6 +18,69 @@ const ORDER_PAGE_MAX_LIMIT = 100;
 
 const DEFAULT_SHIPPING_FEE = 15;
 const DEFAULT_FREE_SHIPPING_THRESHOLD = 250;
+const EMAIL_REGEX = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
+const PHONE_REGEX = /^\+?[\d\s().-]+$/;
+const CHECKOUT_CODE_TTL_MS = 10 * 60 * 1000;
+const CHECKOUT_CODE_MAX_ATTEMPTS = 5;
+const KNOWN_CITY_NAMES = new Set([
+  'cairo',
+  'القاهرة',
+  'giza',
+  'الجيزة',
+  'alexandria',
+  'الإسكندرية',
+]);
+
+const escapeRegex = (value) =>
+  String(value).replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
+
+const normalizeIdentityText = (value) =>
+  value.normalize('NFKC').toLocaleLowerCase().replace(/[^\p{L}\p{N}]+/gu, ' ').trim();
+
+const normalizePhone = (value) => value.replace(/\D/g, '');
+
+const hashCheckoutToken = (token) =>
+  crypto.createHash('sha256').update(token).digest('hex');
+
+const getCheckoutVerificationSecret = () => {
+  const secret = process.env.CHECKOUT_VERIFICATION_SECRET;
+  if (typeof secret !== 'string' || Buffer.byteLength(secret, 'utf8') < 32) {
+    const error = new Error('Checkout email verification is not configured');
+    error.statusCode = 503;
+    throw error;
+  }
+  return secret;
+};
+
+const hashCheckoutCode = ({ challengeId, email, phone, code }) =>
+  crypto
+    .createHmac('sha256', getCheckoutVerificationSecret())
+    .update(`${challengeId}:${email}:${phone}:${code}`)
+    .digest('hex');
+
+const normalizeVerificationContact = (req, res) => {
+  const { email, phone } = req.body || {};
+  if (typeof email !== 'string' || typeof phone !== 'string') {
+    res.status(400);
+    throw new Error('A valid email address and phone number are required');
+  }
+
+  const normalizedEmail = email.trim().toLowerCase();
+  const normalizedPhone = normalizePhone(phone);
+  if (
+    normalizedEmail.length > 254 ||
+    !EMAIL_REGEX.test(normalizedEmail) ||
+    !PHONE_REGEX.test(phone.trim()) ||
+    normalizedPhone.length < 7 ||
+    normalizedPhone.length > 15
+  ) {
+    res.status(400);
+    throw new Error('A valid email address and phone number are required');
+  }
+
+  return { email: normalizedEmail, phone: normalizedPhone };
+};
+
 const isMongoObjectId = (value) =>
   typeof value === 'string' && /^[a-f\d]{24}$/i.test(value);
 
@@ -99,36 +168,135 @@ const createOrderRecord = async (req, res, session = null) => {
       items,
       discountCode,
       paymentMethod = 'cod',
-    } = req.body;
+      checkoutToken,
+    } = req.body || {};
 
-    if (!customer || !customer.fullName || !customer.email || !customer.phone) {
+    if (
+      !customer ||
+      typeof customer !== 'object' ||
+      Array.isArray(customer) ||
+      typeof customer.fullName !== 'string' ||
+      typeof customer.email !== 'string' ||
+      typeof customer.phone !== 'string'
+    ) {
       res.status(400);
       throw new Error('Customer fullName, email, and phone are required');
     }
 
+    const normalizedCustomer = {
+      user: req.user ? req.user._id : null,
+      fullName: customer.fullName.trim(),
+      email: customer.email.trim().toLowerCase(),
+      phone: customer.phone.trim(),
+    };
+    const phoneDigits = normalizedCustomer.phone.replace(/\D/g, '');
+
+    if (
+      !normalizedCustomer.fullName ||
+      normalizedCustomer.fullName.length > 120 ||
+      normalizedCustomer.email.length > 254 ||
+      normalizedCustomer.phone.length > 30
+    ) {
+      res.status(400);
+      throw new Error('Customer name, email, or phone is invalid or too long');
+    }
+
+    if (
+      !/\p{L}/u.test(normalizedCustomer.fullName) ||
+      KNOWN_CITY_NAMES.has(normalizeIdentityText(normalizedCustomer.fullName))
+    ) {
+      res.status(400);
+      throw new Error('Please provide a valid full name');
+    }
+
+    if (!EMAIL_REGEX.test(normalizedCustomer.email)) {
+      res.status(400);
+      throw new Error('Please provide a valid email address');
+    }
+
+    if (
+      !PHONE_REGEX.test(normalizedCustomer.phone) ||
+      phoneDigits.length < 7 ||
+      phoneDigits.length > 15
+    ) {
+      res.status(400);
+      throw new Error('Please provide a valid phone number');
+    }
+
+    if (typeof checkoutToken !== 'string' || !/^[a-f\d]{64}$/i.test(checkoutToken)) {
+      res.status(403);
+      throw new Error('Verify your email before placing the order');
+    }
+
+    if (!Order.schema.path('paymentMethod').enumValues.includes(paymentMethod)) {
+      res.status(400);
+      throw new Error('Invalid payment method');
+    }
+
+    if (
+      discountCode !== undefined &&
+      discountCode !== null &&
+      (typeof discountCode !== 'string' || discountCode.trim().length > 40)
+    ) {
+      res.status(400);
+      throw new Error('Discount code is invalid');
+    }
+
     if (
       !shippingAddress ||
-      !shippingAddress.governorate ||
-      !shippingAddress.city ||
-      !shippingAddress.addressLine
+      typeof shippingAddress !== 'object' ||
+      Array.isArray(shippingAddress) ||
+      typeof shippingAddress.governorate !== 'string' ||
+      typeof shippingAddress.city !== 'string' ||
+      typeof shippingAddress.addressLine !== 'string' ||
+      (shippingAddress.notes !== undefined && typeof shippingAddress.notes !== 'string')
     ) {
       res.status(400);
       throw new Error('Complete shippingAddress is required');
     }
 
     const normalizedAddress = {
-      governorate: String(shippingAddress.governorate).trim(),
-      city: String(shippingAddress.city).trim(),
-      addressLine: String(shippingAddress.addressLine).trim(),
-      notes: String(shippingAddress.notes || '').trim(),
+      governorate: shippingAddress.governorate.trim(),
+      city: shippingAddress.city.trim(),
+      addressLine: shippingAddress.addressLine.trim(),
+      notes: (shippingAddress.notes || '').trim(),
     };
     if (
       !normalizedAddress.governorate ||
       !normalizedAddress.city ||
-      !normalizedAddress.addressLine
+      !normalizedAddress.addressLine ||
+      normalizedAddress.governorate.length > 60 ||
+      normalizedAddress.city.length > 80 ||
+      normalizedAddress.addressLine.length > 250 ||
+      normalizedAddress.notes.length > 400
     ) {
       res.status(400);
       throw new Error('Complete shippingAddress is required');
+    }
+
+    if (
+      normalizeIdentityText(normalizedCustomer.fullName) ===
+      normalizeIdentityText(normalizedAddress.city)
+    ) {
+      res.status(400);
+      throw new Error('Please provide your full name, not a city name');
+    }
+
+    const checkoutTokenHash = hashCheckoutToken(checkoutToken);
+    const previousVerification = await attachSession(
+      CheckoutVerification.findOne({
+        checkoutTokenHash,
+        email: normalizedCustomer.email,
+        phone: normalizePhone(normalizedCustomer.phone),
+        verifiedAt: { $ne: null },
+        consumedAt: { $ne: null },
+        expiresAt: { $gt: new Date() },
+        order: { $ne: null },
+      })
+    );
+    if (previousVerification?.order) {
+      const previousOrder = await attachSession(Order.findById(previousVerification.order));
+      if (previousOrder) return previousOrder;
     }
 
     if (!Array.isArray(items) || items.length === 0) {
@@ -181,10 +349,15 @@ const createOrderRecord = async (req, res, session = null) => {
         throw new Error('Product not found or inactive');
       }
 
-      const qty = Number(item.quantity ?? 1);
-      if (!Number.isInteger(qty) || qty < 1) {
+      const qty = item.quantity === undefined ? 1 : item.quantity;
+      if (typeof qty !== 'number' || !Number.isSafeInteger(qty) || qty < 1) {
         res.status(400);
         throw new Error('Item quantity must be a positive integer');
+      }
+
+      if (typeof item.size !== 'string' || !item.size.trim() || item.size.length > 12) {
+        res.status(400);
+        throw new Error('Each order item must include a valid size');
       }
 
       const sizeEntry = product.sizes.find((s) => s.size === item.size);
@@ -208,6 +381,16 @@ const createOrderRecord = async (req, res, session = null) => {
       }
       stockDemands.set(stockKey, stockDemand);
 
+      if (item.colorName !== undefined && typeof item.colorName !== 'string') {
+        res.status(400);
+        throw new Error('Item colorName must be a string');
+      }
+      const colorName = item.colorName?.trim() || '';
+      if (colorName.length > 40) {
+        res.status(400);
+        throw new Error('Item colorName is too long');
+      }
+
       const lineTotal = product.price * qty;
       subtotal += lineTotal;
 
@@ -216,12 +399,28 @@ const createOrderRecord = async (req, res, session = null) => {
         title: product.title,
         sku: product.sku,
         size: item.size,
-        colorName:
-          typeof item.colorName === 'string' ? item.colorName.trim().slice(0, 40) : '',
+        colorName,
         price: product.price,
         quantity: qty,
         image: item.image || product.images?.front || '',
       });
+    }
+
+    const verification = await CheckoutVerification.findOneAndUpdate(
+      {
+        checkoutTokenHash,
+        email: normalizedCustomer.email,
+        phone: normalizePhone(normalizedCustomer.phone),
+        verifiedAt: { $ne: null },
+        consumedAt: null,
+        expiresAt: { $gt: new Date() },
+      },
+      { $set: { consumedAt: new Date() } },
+      { new: true, session }
+    );
+    if (!verification) {
+      res.status(403);
+      throw new Error('Verify your email before placing the order');
     }
 
     for (const demand of stockDemands.values()) {
@@ -332,7 +531,7 @@ const createOrderRecord = async (req, res, session = null) => {
     let shippingFee = 0;
     const zone = await attachSession(
       ShippingZone.findOne({
-        governorate: new RegExp(`^${normalizedAddress.governorate}$`, 'i'),
+        governorate: new RegExp(`^${escapeRegex(normalizedAddress.governorate)}$`, 'i'),
         isActive: true,
       })
     );
@@ -352,12 +551,7 @@ const createOrderRecord = async (req, res, session = null) => {
 
     const orderData = {
       orderNumber,
-      customer: {
-        user: req.user ? req.user._id : null,
-        fullName: String(customer.fullName).trim(),
-        email: String(customer.email).trim(),
-        phone: String(customer.phone).trim(),
-      },
+      customer: normalizedCustomer,
       shippingAddress: normalizedAddress,
       items: verifiedItems,
       subtotal: Number(subtotal.toFixed(2)),
@@ -391,6 +585,15 @@ const createOrderRecord = async (req, res, session = null) => {
       await InventoryLog.create(inventoryLogs);
     }
 
+    const linkedVerification = await CheckoutVerification.updateOne(
+      { _id: verification._id, order: null },
+      { $set: { order: order._id } },
+      session ? { session } : undefined
+    );
+    if (linkedVerification.modifiedCount !== 1) {
+      throw new Error('Checkout verification could not be linked to the order');
+    }
+
     return order;
   } catch (error) {
     if (!session) {
@@ -408,6 +611,110 @@ const createOrderRecord = async (req, res, session = null) => {
   }
 };
 
+const requestCheckoutVerification = async (req, res, next) => {
+  try {
+    const contact = normalizeVerificationContact(req, res);
+    getCheckoutVerificationSecret();
+    assertCheckoutVerificationMailerConfigured();
+
+    const challengeId = new mongoose.Types.ObjectId();
+    const code = crypto.randomInt(100000, 1000000).toString();
+    const now = new Date();
+    const expiresAt = new Date(now.getTime() + CHECKOUT_CODE_TTL_MS);
+
+    await CheckoutVerification.updateMany(
+      { email: contact.email, phone: contact.phone, consumedAt: null },
+      { $set: { consumedAt: now } }
+    );
+    await CheckoutVerification.create({
+      _id: challengeId,
+      ...contact,
+      codeHash: hashCheckoutCode({ challengeId, ...contact, code }),
+      expiresAt,
+    });
+
+    try {
+      await sendCheckoutVerificationCode(contact.email, code);
+    } catch (error) {
+      await CheckoutVerification.deleteOne({ _id: challengeId });
+      console.error('Checkout verification email delivery failed', error);
+      const unavailable = new Error('Checkout email verification is temporarily unavailable');
+      unavailable.statusCode = 503;
+      throw unavailable;
+    }
+
+    res.status(200).json({
+      success: true,
+      challengeId: challengeId.toString(),
+      expiresInSeconds: CHECKOUT_CODE_TTL_MS / 1000,
+    });
+  } catch (error) {
+    next(error);
+  }
+};
+
+const verifyCheckoutVerification = async (req, res, next) => {
+  try {
+    const contact = normalizeVerificationContact(req, res);
+    const { challengeId, code } = req.body || {};
+    if (
+      typeof challengeId !== 'string' ||
+      !/^[a-f\d]{24}$/i.test(challengeId) ||
+      typeof code !== 'string' ||
+      !/^\d{6}$/.test(code)
+    ) {
+      res.status(400);
+      throw new Error('Enter the six-digit verification code');
+    }
+
+    const now = new Date();
+    const checkoutToken = crypto.randomBytes(32).toString('hex');
+    const codeHash = hashCheckoutCode({
+      challengeId,
+      ...contact,
+      code,
+    });
+    const verification = await CheckoutVerification.findOneAndUpdate(
+      {
+        _id: challengeId,
+        ...contact,
+        codeHash,
+        attempts: { $lt: CHECKOUT_CODE_MAX_ATTEMPTS },
+        verifiedAt: null,
+        consumedAt: null,
+        expiresAt: { $gt: now },
+      },
+      {
+        $set: {
+          verifiedAt: now,
+          checkoutTokenHash: hashCheckoutToken(checkoutToken),
+        },
+      },
+      { new: true }
+    );
+
+    if (!verification) {
+      await CheckoutVerification.updateOne(
+        {
+          _id: challengeId,
+          ...contact,
+          attempts: { $lt: CHECKOUT_CODE_MAX_ATTEMPTS },
+          verifiedAt: null,
+          consumedAt: null,
+          expiresAt: { $gt: now },
+        },
+        { $inc: { attempts: 1 } }
+      );
+      res.status(400);
+      throw new Error('Verification code is invalid, expired, or already used');
+    }
+
+    res.status(200).json({ success: true, checkoutToken });
+  } catch (error) {
+    next(error);
+  }
+};
+
 const createOrder = async (req, res, next) => {
   let session;
   try {
@@ -419,10 +726,14 @@ const createOrder = async (req, res, next) => {
         order = await createOrderRecord(req, res, session);
       });
     } catch (error) {
-      if (!isTransactionUnsupported(error)) {
-        throw error;
+      if (isTransactionUnsupported(error)) {
+        const unavailable = new Error(
+          'Checkout is temporarily unavailable because transactional storage is required'
+        );
+        unavailable.statusCode = 503;
+        throw unavailable;
       }
-      order = await createOrderRecord(req, res);
+      throw error;
     }
 
     res.status(201).json({
@@ -523,19 +834,38 @@ const trackOrder = async (req, res, next) => {
 
 const getAllOrders = async (req, res, next) => {
   try {
-    const { isPaginated, page, limit, skip } = getPagination(req.query, {
+    const { page, limit, skip } = getPagination(req.query, {
       defaultLimit: ORDER_PAGE_DEFAULT_LIMIT,
       maxLimit: ORDER_PAGE_MAX_LIMIT,
     });
 
-    let query = Order.find().sort({ createdAt: -1 });
-    if (isPaginated) query = query.skip(skip).limit(limit);
+    const search = typeof req.query.search === 'string' ? req.query.search.trim() : '';
+    const status = typeof req.query.status === 'string' ? req.query.status.trim().toLowerCase() : '';
+    if (search.length > 100) {
+      res.status(400);
+      throw new Error('Search must be 100 characters or fewer');
+    }
+    if (status && !Order.schema.path('orderStatus').enumValues.includes(status)) {
+      res.status(400);
+      throw new Error('Invalid order status');
+    }
 
-    const [records, paginatedTotal] = await Promise.all([
+    const filter = {};
+    if (search) {
+      const matcher = new RegExp(escapeRegex(search), 'i');
+      filter.$or = [
+        { orderNumber: matcher },
+        { 'customer.fullName': matcher },
+      ];
+    }
+    if (status) filter.orderStatus = status;
+
+    const query = Order.find(filter).sort({ createdAt: -1 }).skip(skip).limit(limit);
+
+    const [records, total] = await Promise.all([
       query.lean(),
-      isPaginated ? Order.countDocuments() : Promise.resolve(null),
+      Order.countDocuments(filter),
     ]);
-    const total = paginatedTotal ?? records.length;
     const orders = records.map((order) => ({
       ...order,
       status: order.orderStatus,
@@ -546,12 +876,13 @@ const getAllOrders = async (req, res, next) => {
     }));
     res.status(200).json({
       success: true,
-      count: orders.length,
+      count: total,
       ...buildPaginationMeta({
         total,
         page,
-        limit: isPaginated ? limit : total || ORDER_PAGE_DEFAULT_LIMIT,
+        limit,
       }),
+      pages: Math.max(1, Math.ceil(total / limit)),
       orders,
     });
   } catch (error) {
@@ -623,6 +954,8 @@ const updateOrderStatus = async (req, res, next) => {
 
 module.exports = {
   createOrder,
+  requestCheckoutVerification,
+  verifyCheckoutVerification,
   trackOrder,
   getAllOrders,
   getOrderById,

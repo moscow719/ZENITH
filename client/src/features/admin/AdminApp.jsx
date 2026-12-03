@@ -23,8 +23,7 @@ const AdminPageFallback = () => (
   </div>
 );
 
-const TOKEN_KEY = "aw_admin_token";
-const ADMIN_ROLES = ["admin", "staff"];
+const ADMIN_ROLES = ["admin"];
 const ADMIN_PAGE_TITLES = {
   dashboard: "Dashboard",
   products: "Products",
@@ -47,20 +46,11 @@ function getAdminPageTitle(authState, activeTab, productView) {
   return ADMIN_PAGE_TITLES[activeTab] || ADMIN_PAGE_TITLES.dashboard;
 }
 
-function hasStoredToken() {
-  try {
-    return Boolean(localStorage.getItem(TOKEN_KEY));
-  } catch {
-    return false;
-  }
-}
-
 export default function AdminApp() {
-  const [authState, setAuthState] = useState(() =>
-    hasStoredToken() ? "checking" : "anonymous"
-  );
+  const [authState, setAuthState] = useState("checking");
   const [adminUser, setAdminUser] = useState(null);
   const [loginNotice, setLoginNotice] = useState("");
+  const [logoutError, setLogoutError] = useState("");
   const [activeTab, setActiveTab] = useState("dashboard");
 
   // Sub-views for Products
@@ -68,25 +58,35 @@ export default function AdminApp() {
   const [editingProduct, setEditingProduct] = useState(null);
 
   useEffect(() => {
+    try {
+      window.localStorage.removeItem("aw_admin_token");
+    } catch (error) {
+      console.warn("Could not remove the legacy admin token from local storage.", error);
+    }
+
     const handleInvalidSession = () => {
       setAdminUser(null);
       setAuthState("anonymous");
+      setLogoutError("");
       setLoginNotice("Your admin session ended or no longer has access. Please sign in again.");
     };
     window.addEventListener(ADMIN_SESSION_INVALID_EVENT, handleInvalidSession);
 
-    if (!hasStoredToken()) {
-      setAuthState("anonymous");
-      return () => window.removeEventListener(ADMIN_SESSION_INVALID_EVENT, handleInvalidSession);
-    }
-
     let active = true;
     adminApi.getMe()
-      .then(({ user }) => {
+      .then(async ({ user }) => {
         if (!active) return;
         if (!ADMIN_ROLES.includes(user?.role)) {
-          adminApi.clearSession();
-          setLoginNotice("This account does not have admin or staff access.");
+          try {
+            await adminApi.logout();
+            if (active) setLoginNotice("This account does not have admin access.");
+          } catch (error) {
+            if (active) {
+              setLoginNotice(
+                `This account does not have admin access. Could not end the session: ${error.message}`
+              );
+            }
+          }
           return;
         }
         setAdminUser(user);
@@ -117,8 +117,7 @@ export default function AdminApp() {
 
   const handleLoginSuccess = (user) => {
     if (!ADMIN_ROLES.includes(user?.role)) {
-      adminApi.clearSession();
-      setLoginNotice("This account does not have admin or staff access.");
+      setLoginNotice("This account does not have admin access.");
       setAuthState("anonymous");
       return;
     }
@@ -128,8 +127,15 @@ export default function AdminApp() {
     setActiveTab("dashboard");
   };
 
-  const handleLogout = () => {
-    adminApi.clearSession();
+  const handleLogout = async () => {
+    setLogoutError("");
+    try {
+      await adminApi.logout();
+      setLoginNotice("");
+    } catch (error) {
+      setLogoutError(error.message || "Could not end the admin session. Please try again.");
+      return;
+    }
     setAuthState("anonymous");
     setAdminUser(null);
   };
@@ -216,6 +222,7 @@ export default function AdminApp() {
       activeTab={activeTab}
       onSelectTab={setActiveTab}
       onLogout={handleLogout}
+      logoutError={logoutError}
       adminName={adminUser?.name || adminUser?.email || "Admin"}
     >
       <Suspense fallback={<AdminPageFallback />}>{renderContent()}</Suspense>

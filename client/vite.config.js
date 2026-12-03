@@ -3,10 +3,10 @@ import react from '@vitejs/plugin-react';
 import tailwindcss from '@tailwindcss/vite';
 
 const SITE_ORIGIN_TOKEN = /__SITE_ORIGIN__/g;
+const DEFAULT_SITE_URL = 'https://zenith-moscow3.vercel.app';
 
 // Social crawlers don't run JS, so static og:image / twitter:image need an absolute URL.
-// Set VITE_SITE_URL (e.g. https://atelier.example.com) to emit absolute links; otherwise
-// they stay root-relative and the runtime meta hook upgrades them in the browser.
+// Set VITE_SITE_URL for a custom domain; the production domain is the safe default.
 const siteOriginPlugin = (siteUrl) => ({
   name: 'atelier-site-origin',
   transformIndexHtml(html) {
@@ -16,7 +16,7 @@ const siteOriginPlugin = (siteUrl) => ({
 
 export default defineConfig(({ mode }) => {
   const env = loadEnv(mode, process.cwd(), 'VITE_');
-  const siteUrl = String(env.VITE_SITE_URL || '').trim().replace(/\/+$/, '');
+  const siteUrl = String(env.VITE_SITE_URL || DEFAULT_SITE_URL).trim().replace(/\/+$/, '');
 
   return {
     plugins: [react(), tailwindcss(), siteOriginPlugin(siteUrl)],

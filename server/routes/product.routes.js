@@ -10,7 +10,7 @@ const {
 } = require('../controllers/productController');
 const { protect, authorize } = require('../middleware/authMiddleware');
 
-const adminRoles = authorize('admin', 'staff');
+const adminRoles = authorize('admin');
 const setProductListCacheHeaders = (req, res, next) => {
   res.setHeader(
     'Cache-Control',
@@ -30,9 +30,9 @@ const requireAdminForInactiveProducts = (req, res, next) => {
 
 router.get('/', requireAdminForInactiveProducts, setProductListCacheHeaders, getProducts);
 router.get('/:slug', getProductBySlug);
-router.post('/', protect, authorize('admin', 'staff'), createProduct);
-router.patch('/:id/stock', protect, authorize('admin', 'staff'), adjustProductStock);
-router.put('/:id', protect, authorize('admin', 'staff'), updateProduct);
+router.post('/', protect, authorize('admin'), createProduct);
+router.patch('/:id/stock', protect, authorize('admin'), adjustProductStock);
+router.put('/:id', protect, authorize('admin'), updateProduct);
 router.delete('/:id', protect, authorize('admin'), deleteProduct);
 
 module.exports = router;

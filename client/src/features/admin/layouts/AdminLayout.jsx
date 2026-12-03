@@ -19,6 +19,7 @@ export default function AdminLayout({
   activeTab,
   onSelectTab,
   onLogout,
+  logoutError = "",
   adminName = "Admin",
   children,
 }) {
@@ -43,7 +44,14 @@ export default function AdminLayout({
           adminName={adminName}
           onMenuToggle={() => setDrawerOpen(true)}
         />
-        <main className="flex-1 p-4 sm:p-6">{children}</main>
+        <main className="flex-1 space-y-4 p-4 sm:p-6">
+          {logoutError ? (
+            <p role="alert" className="rounded-lg border border-rose-500/30 bg-rose-500/10 px-4 py-3 text-sm text-rose-300">
+              {logoutError}
+            </p>
+          ) : null}
+          {children}
+        </main>
       </div>
     </div>
   );

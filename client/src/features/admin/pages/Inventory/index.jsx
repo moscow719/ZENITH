@@ -1,5 +1,6 @@
 import React, { useEffect, useState } from "react";
 import DataTable from "../../components/DataTable";
+import PaginationControls from "../../components/PaginationControls";
 import StatusBadge from "../../components/StatusBadge";
 import { adminApi } from "../../services/adminApi";
 
@@ -7,22 +8,27 @@ export default function InventoryPage() {
   const [products, setProducts] = useState([]);
   const [logs, setLogs] = useState([]);
   const [loading, setLoading] = useState(true);
+  const [page, setPage] = useState(1);
+  const [pagination, setPagination] = useState({ page: 1, totalPages: 1, total: 0 });
 
   useEffect(() => {
     let active = true;
     async function load() {
+      setLoading(true);
       try {
         const [productsRes, logsRes] = await Promise.allSettled([
-          adminApi.getProducts(),
+          adminApi.getProducts({ page, limit: 25 }),
           adminApi.getInventoryLogs(),
         ]);
         if (!active) return;
 
-        setProducts(
-          productsRes.status === "fulfilled"
-            ? productsRes.value?.products || productsRes.value || []
-            : []
-        );
+        const productData = productsRes.status === "fulfilled" ? productsRes.value : null;
+        setProducts(productData?.products || []);
+        setPagination({
+          page: productData?.page || page,
+          totalPages: productData?.totalPages || 1,
+          total: productData?.total || 0,
+        });
         setLogs(
           logsRes.status === "fulfilled"
             ? logsRes.value?.logs || logsRes.value || []
@@ -36,7 +42,7 @@ export default function InventoryPage() {
     return () => {
       active = false;
     };
-  }, []);
+  }, [page]);
 
   const stockColumns = [
     { key: "sku", label: "SKU", render: (row) => row.sku || row.code || "-" },
@@ -89,6 +95,13 @@ export default function InventoryPage() {
           rows={products}
           emptyText={loading ? "Loading stock..." : "No stock records."}
         />
+        <div className="mt-3">
+          <PaginationControls
+            {...pagination}
+            onPageChange={setPage}
+            disabled={loading}
+          />
+        </div>
       </div>
 
       <div>

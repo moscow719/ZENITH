@@ -9,6 +9,7 @@ const STORAGE_KEYS = {
   WISHLIST: 'atelier_wishlist_v1',
 };
 const CATALOG_CACHE_TTL_MS = 60_000;
+const CATALOG_PAGE_SIZE = 24;
 let catalogCache = { products: null, expiresAt: 0, request: null };
 
 const getCatalog = () => {
@@ -17,7 +18,7 @@ const getCatalog = () => {
   }
   if (catalogCache.request) return catalogCache.request;
 
-  const request = storeApi.getProducts()
+  const request = storeApi.getProducts({ page: 1, limit: CATALOG_PAGE_SIZE })
     .then((response) => {
       catalogCache = {
         products: response,
@@ -63,6 +64,10 @@ const normalizeProduct = (product, index = 0) => ({
 
 export const StoreProvider = ({ children }) => {
   const [products, setProducts] = useState(INITIAL_PRODUCTS);
+  const [catalogPage, setCatalogPage] = useState(1);
+  const [catalogHasMore, setCatalogHasMore] = useState(false);
+  const [catalogLoadingMore, setCatalogLoadingMore] = useState(false);
+  const [catalogLoadMoreError, setCatalogLoadMoreError] = useState('');
   const [cart, setCart] = useState(() => readStorage(STORAGE_KEYS.CART, []));
   const [wishlist, setWishlist] = useState(() => readStorage(STORAGE_KEYS.WISHLIST, []));
   const [couponCode, setCouponCode] = useState('');
@@ -110,6 +115,8 @@ export const StoreProvider = ({ children }) => {
         if (active && Array.isArray(res.products) && res.products.length > 0) {
           const normalized = res.products.map(normalizeProduct);
           setProducts(normalized);
+          setCatalogPage(Number(res.page) || 1);
+          setCatalogHasMore(Boolean(res.hasNextPage));
           setCart((currentCart) =>
             currentCart.map((item) => {
               const product = normalized.find((candidate) =>
@@ -142,6 +149,41 @@ export const StoreProvider = ({ children }) => {
       active = false;
     };
   }, []);
+
+  const loadMoreCatalogProducts = useCallback(async () => {
+    if (!catalogHasMore || catalogLoadingMore) return;
+    setCatalogLoadingMore(true);
+    setCatalogLoadMoreError('');
+    try {
+      const response = await storeApi.getProducts({
+        page: catalogPage + 1,
+        limit: CATALOG_PAGE_SIZE,
+      });
+      const normalized = (response.products || []).map((product, index) =>
+        normalizeProduct(product, products.length + index)
+      );
+      const existingIds = new Set(products.map((product) => String(product._id || product.id)));
+      const additions = normalized.filter(
+        (product) => !existingIds.has(String(product._id || product.id))
+      );
+      const combined = [...products, ...additions];
+      setProducts(combined);
+      if (catalogCache.products) {
+        catalogCache.products = {
+          ...catalogCache.products,
+          ...response,
+          products: combined,
+        };
+        catalogCache.expiresAt = Date.now() + CATALOG_CACHE_TTL_MS;
+      }
+      setCatalogPage(Number(response.page) || catalogPage + 1);
+      setCatalogHasMore(Boolean(response.hasNextPage));
+    } catch (error) {
+      setCatalogLoadMoreError(error.message || 'Could not load more products.');
+    } finally {
+      setCatalogLoadingMore(false);
+    }
+  }, [catalogHasMore, catalogLoadingMore, catalogPage, products]);
 
   const openProductDetails = async (product, extraFields = {}) => {
     if (!product) return;
@@ -314,6 +356,10 @@ export const StoreProvider = ({ children }) => {
 
   const value = {
     products,
+    catalogHasMore,
+    catalogLoadingMore,
+    catalogLoadMoreError,
+    loadMoreCatalogProducts,
     cart,
     wishlist,
     subtotal,

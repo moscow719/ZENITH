@@ -53,7 +53,7 @@ const orderSchema = new mongoose.Schema(
     total: { type: Number, required: true, min: 0 },
     paymentMethod: {
       type: String,
-      enum: ['cod', 'whatsapp', 'card', 'wallet'],
+      enum: ['cod', 'whatsapp', 'card', 'wallet', 'instapay', 'vodafone_cash'],
       default: 'cod',
     },
     paymentStatus: {

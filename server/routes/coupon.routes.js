@@ -3,9 +3,9 @@ const { getCoupons, createCoupon, updateCoupon, deleteCoupon } = require('../con
 const { protect, authorize } = require('../middleware/authMiddleware');
 
 const router = express.Router();
-router.get('/', protect, authorize('admin', 'staff'), getCoupons);
-router.post('/', protect, authorize('admin', 'staff'), createCoupon);
-router.put('/:id', protect, authorize('admin', 'staff'), updateCoupon);
+router.get('/', protect, authorize('admin'), getCoupons);
+router.post('/', protect, authorize('admin'), createCoupon);
+router.put('/:id', protect, authorize('admin'), updateCoupon);
 router.delete('/:id', protect, authorize('admin'), deleteCoupon);
 
 module.exports = router;

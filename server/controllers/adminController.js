@@ -1,6 +1,7 @@
 const Order = require('../models/Order');
 const Product = require('../models/Product');
 const InventoryLog = require('../models/InventoryLog');
+const { getPagination, buildPaginationMeta } = require('../utils/pagination');
 
 const ORDER_STATUSES = Order.schema.path('orderStatus').enumValues;
 const ACTIONABLE_ORDER_STATUSES = ['pending', 'confirmed', 'processing'];
@@ -136,4 +137,52 @@ const getInventoryLogs = async (req, res, next) => {
   }
 };
 
-module.exports = { getDashboard, getInventoryLogs };
+const getCustomers = async (req, res, next) => {
+  try {
+    const { page, limit, skip } = getPagination(req.query, {
+      defaultLimit: 25,
+      maxLimit: 100,
+    });
+    const [result] = await Order.aggregate([
+      {
+        $group: {
+          _id: {
+            name: { $ifNull: ['$customer.fullName', 'Guest Customer'] },
+            phone: { $ifNull: ['$customer.phone', '-'] },
+          },
+          ordersCount: { $sum: 1 },
+          totalSpent: { $sum: { $ifNull: ['$total', 0] } },
+          lastOrderAt: { $max: '$createdAt' },
+        },
+      },
+      { $sort: { lastOrderAt: -1, '_id.name': 1 } },
+      {
+        $facet: {
+          metadata: [{ $count: 'total' }],
+          customers: [{ $skip: skip }, { $limit: limit }],
+        },
+      },
+    ]);
+
+    const total = result?.metadata?.[0]?.total || 0;
+    const customers = (result?.customers || []).map((customer) => ({
+      id: `${customer._id.name}__${customer._id.phone}`,
+      name: customer._id.name,
+      phone: customer._id.phone,
+      ordersCount: customer.ordersCount,
+      totalSpent: roundCurrency(customer.totalSpent),
+      lastOrderAt: customer.lastOrderAt,
+    }));
+
+    res.status(200).json({
+      success: true,
+      count: customers.length,
+      ...buildPaginationMeta({ total, page, limit }),
+      customers,
+    });
+  } catch (error) {
+    next(error);
+  }
+};
+
+module.exports = { getDashboard, getInventoryLogs, getCustomers };

@@ -1,3 +1,265 @@
+import React, { useEffect, useState } from 'react';
+import { useLanguage } from '../../context/LanguageContext';
+
+const HERO_SLIDES = [
+  {
+    src: '/image_e93c62.jpg',
+    badge: 'DROP LIVE NOW — LIMITED QUANTITIES',
+    title: 'HOT DAYS COLD DROPS',
+    subtitle: 'Heavyweight silhouettes, animated studio backdrops, and sharp seasonal layers.',
+    primaryCta: 'Shop Collection',
+    secondaryCta: 'Explore Catalog',
+  },
+  {
+    src: '/image_e98eb2.jpg',
+    badge: 'SEASONAL ARCHIVE • MOTION EDITION',
+    title: 'ATELIER IN MOTION',
+    subtitle: 'Editorial outerwear and deep tones crafted for bold seasonal drops.',
+    primaryCta: 'Browse Drops',
+    secondaryCta: 'View Catalog',
+  },
+  {
+    src: '/image_e96ef4.jpg',
+    badge: 'LIMITED RELEASE • STUDIO EDIT',
+    title: 'HEAVYWEIGHT ESSENTIALS',
+    subtitle: 'Clean cuts and tactile textures built for everyday rotation.',
+    primaryCta: 'Shop Collection',
+    secondaryCta: 'Explore Catalog',
+  },
+  {
+    src: '/image_e991f6.jpg',
+    badge: 'CAPSULE DROP • ARCHIVE 01',
+    title: 'GRAPHIC & KNITWEAR',
+    subtitle: 'Distinctive graphics and structured knits with fluid motion framing.',
+    primaryCta: 'Browse Drops',
+    secondaryCta: 'View Catalog',
+  },
+  {
+    src: '/image_e991f7.jpg',
+    badge: 'NIGHT EDITION • LIMITED STOCK',
+    title: 'CRIMSON & OBSIDIAN',
+    subtitle: 'High-contrast seasonal pieces set against smooth animated backgrounds.',
+    primaryCta: 'Shop Collection',
+    secondaryCta: 'Explore Catalog',
+  },
+  {
+    src: '/image_e991f8.jpg',
+    badge: 'WINTER CAPSULE • READY TO WEAR',
+    title: 'SLATE & SHADOW',
+    subtitle: 'Layered studio visuals with smooth transitions and zero layout shift.',
+    primaryCta: 'Browse Drops',
+    secondaryCta: 'View Catalog',
+  },
+  {
+    src: '/image_e9389f.jpg',
+    badge: 'DAILY ROTATION • ATELIER',
+    title: 'RELAXED PROPORTIONS',
+    subtitle: 'Balanced drape and calm motion designed around the catalog.',
+    primaryCta: 'Shop Collection',
+    secondaryCta: 'Explore Catalog',
+  },
+  {
+    src: '/image_e93880.jpg',
+    badge: 'MONO DROP • LIMITED RUN',
+    title: 'ESPRESSO MONOLITH',
+    subtitle: 'Rich monochrome styling with subtle depth and smooth slide intervals.',
+    primaryCta: 'Browse Drops',
+    secondaryCta: 'View Catalog',
+  },
+  {
+    src: '/image_ea1d41.jpg',
+    badge: 'OUTERWEAR DROP • HIGH CONTRAST',
+    title: 'SIGNAL & CHARCOAL',
+    subtitle: 'Bold accents and structured utility layers in motion.',
+    primaryCta: 'Shop Collection',
+    secondaryCta: 'Explore Catalog',
+  },
+  {
+    src: '/image_ea11dd.jpg',
+    badge: 'STUDIO RACK • CURATED EDIT',
+    title: 'ATELIER CURATION',
+    subtitle: 'Handpicked pieces presented with smooth background transitions.',
+    primaryCta: 'Browse Drops',
+    secondaryCta: 'View Catalog',
+  },
+  {
+    src: '/image_ea15db.jpg',
+    badge: 'TEXTURE STUDY • KNIT ARCHIVE',
+    title: 'WOVEN & CABLE',
+    subtitle: 'Soft knit textures highlighted by gentle background motion.',
+    primaryCta: 'Shop Collection',
+    secondaryCta: 'Explore Catalog',
+  },
+  {
+    src: '/image_ea1502.jpg',
+    badge: 'FLOATING STUDY • LIGHT EDITION',
+    title: 'CLOUD & CREAM',
+    subtitle: 'Airy studio frames transitioning smoothly every few seconds.',
+    primaryCta: 'Shop Collection',
+    secondaryCta: 'Explore Catalog',
+  },
+  {
+    src: '/image_ea1524.jpg',
+    badge: 'GOLDEN HOUR • SEASON FINALE',
+    title: 'WARM STUDIO LIGHT',
+    subtitle: 'Warm directional lighting and smooth motion across the hero stage.',
+    primaryCta: 'Browse Drops',
+    secondaryCta: 'View Catalog',
+  },
+];
+
+const SLIDE_INTERVAL_MS = 4500;
+
+export const Rack3DSection = ({ onReady }) => {
+  const { t } = useLanguage();
+  const [activeSlide, setActiveSlide] = useState(0);
+  const [prefersReducedMotion, setPrefersReducedMotion] = useState(() =>
+    typeof window !== 'undefined' &&
+    window.matchMedia?.('(prefers-reduced-motion: reduce)').matches
+  );
+
+  useEffect(() => {
+    onReady?.();
+  }, [onReady]);
+
+  useEffect(() => {
+    const mediaQuery = window.matchMedia?.('(prefers-reduced-motion: reduce)');
+    if (!mediaQuery) return undefined;
+
+    const handleChange = () => setPrefersReducedMotion(mediaQuery.matches);
+    handleChange();
+
+    if (mediaQuery.addEventListener) {
+      mediaQuery.addEventListener('change', handleChange);
+      return () => mediaQuery.removeEventListener('change', handleChange);
+    }
+    mediaQuery.addListener?.(handleChange);
+    return () => mediaQuery.removeListener?.(handleChange);
+  }, []);
+
+  useEffect(() => {
+    if (prefersReducedMotion) return undefined;
+    const timer = window.setInterval(() => {
+      setActiveSlide((current) => (current + 1) % HERO_SLIDES.length);
+    }, SLIDE_INTERVAL_MS);
+    return () => window.clearInterval(timer);
+  }, [prefersReducedMotion]);
+
+  const current = HERO_SLIDES[activeSlide];
+
+  return (
+    <section
+      aria-label={t('Animated editorial hero')}
+      className="relative flex h-screen min-h-[640px] w-full items-center justify-center overflow-hidden bg-[#0B0B0D] text-[#F5F1EA]"
+      style={{ height: '100svh' }}
+    >
+      <style>{`
+        @keyframes zenithPhotoMotion {
+          0% { transform: scale(1.03) translate3d(-1.5%, -1%, 0); }
+          50% { transform: scale(1.11) translate3d(1.5%, 1%, 0); }
+          100% { transform: scale(1.03) translate3d(-1.5%, -1%, 0); }
+        }
+      `}</style>
+
+      {HERO_SLIDES.map((slide, index) => {
+        const isActive = index === activeSlide;
+        return (
+          <div
+            key={slide.src}
+            aria-hidden="true"
+            className={`pointer-events-none absolute inset-0 transition-opacity duration-1000 ${
+              isActive ? 'opacity-100' : 'opacity-0'
+            }`}
+          >
+            <img
+              src={slide.src}
+              alt=""
+              loading={index === 0 ? 'eager' : 'lazy'}
+              className="h-full w-full object-cover object-center"
+              style={
+                prefersReducedMotion || !isActive
+                  ? { transform: 'scale(1.03)' }
+                  : { animation: 'zenithPhotoMotion 11s ease-in-out infinite' }
+              }
+            />
+          </div>
+        );
+      })}
+
+      <div
+        aria-hidden="true"
+        className="pointer-events-none absolute inset-0 bg-gradient-to-b from-black/55 via-black/45 to-black/80"
+      />
+
+      <div className="relative z-10 mx-auto flex max-w-4xl flex-col items-center px-4 text-center">
+        <span className="inline-flex items-center gap-2 rounded-full border border-white/15 bg-white/10 px-4 py-1.5 text-[11px] font-semibold uppercase tracking-[0.22em] text-[#F5F1EA] backdrop-blur-md">
+          {t(current.badge)}
+        </span>
+
+        <h1 className="atelier-serif mt-5 text-4xl font-extrabold uppercase tracking-tight text-white sm:text-6xl md:text-7xl">
+          {t(current.title)}
+        </h1>
+
+        <p className="mt-4 max-w-xl text-sm leading-relaxed text-[#E5E0D8]/85 sm:text-base">
+          {t(current.subtitle)}
+        </p>
+
+        <div className="mt-7 flex flex-wrap items-center justify-center gap-3.5">
+          <button
+            type="button"
+            onClick={() =>
+              document.getElementById('catalog')?.scrollIntoView({ behavior: 'smooth' })
+            }
+            className="min-h-12 rounded-xl bg-[#6D28D9] px-7 py-3 text-xs font-bold uppercase tracking-[0.18em] text-white shadow-lg shadow-purple-950/50 transition hover:bg-[#5B21B6]"
+          >
+            {t(current.primaryCta)}
+          </button>
+
+          <button
+            type="button"
+            onClick={() =>
+              document.getElementById('catalog')?.scrollIntoView({ behavior: 'smooth' })
+            }
+            className="min-h-12 rounded-xl border border-white/30 bg-black/35 px-7 py-3 text-xs font-bold uppercase tracking-[0.18em] text-white backdrop-blur-sm transition hover:border-white hover:bg-white/10"
+          >
+            {t(current.secondaryCta)}
+          </button>
+        </div>
+
+        <div className="mt-8 flex flex-wrap items-center justify-center gap-2">
+          {HERO_SLIDES.map((slide, index) => (
+            <button
+              key={slide.src}
+              type="button"
+              onClick={() => setActiveSlide(index)}
+              aria-label={`Slide ${index + 1}`}
+              aria-pressed={activeSlide === index}
+              className={`h-2 rounded-full transition-all ${
+                activeSlide === index ? 'w-7 bg-white' : 'w-2 bg-white/35 hover:bg-white/60'
+              }`}
+            />
+          ))}
+        </div>
+      </div>
+
+      <button
+        type="button"
+        onClick={() =>
+          document.getElementById('catalog')?.scrollIntoView({ behavior: 'smooth' })
+        }
+        className="absolute bottom-5 z-10 flex flex-col items-center gap-1 text-[10px] font-semibold uppercase tracking-[0.26em] text-white/70 transition hover:text-white"
+      >
+        <span>{t('Scroll to explore')}</span>
+        <span aria-hidden="true" className="text-sm">⌄</span>
+      </button>
+    </section>
+  );
+};
+
+/* ==========================================================================
+   COMMENTED 3D RACK CODE (PRESERVED FOR LATER RESTORATION)
+   ==========================================================================
+
 import React, { useEffect, useRef, useState } from 'react';
 import * as THREE from 'three';
 import { useStore } from '../../context/StoreContext';
@@ -117,7 +379,6 @@ function createFabricBumpTexture() {
     }
   }
 
-  // Fine cross-grain gives the smooth panels a woven surface under studio light.
   for (let y = 0; y < 512; y += 8) {
     for (let x = (y % 16) / 2; x < 512; x += 8) {
       const shade = (Math.floor(x + y) % 3) === 0 ? '#a0a0a0' : '#707070';
@@ -186,7 +447,6 @@ function createFabricColorTexture(silhouette, sleeve = false) {
     context.stroke();
   }
 
-  // Small irregular yarn flecks read as soft fleece/chenille without baking in a garment color.
   for (let i = 0; i < 1200; i += 1) {
     const x = (i * 193 + (i % 13) * 17) % 512;
     const y = (i * 307 + (i % 17) * 11) % 512;
@@ -198,7 +458,6 @@ function createFabricColorTexture(silhouette, sleeve = false) {
   }
 
   if (!sleeve && (silhouette === 'crewneck' || silhouette === 'relaxed-tee')) {
-    // Subtle cable-knit columns: paired crossing yarn strokes, kept low contrast for swatch tinting.
     context.save();
     context.strokeStyle = 'rgba(68,62,53,0.12)';
     context.lineWidth = 4.5;
@@ -786,7 +1045,6 @@ function buildSweatshirtMesh(colorHex, fabricBump, ribBump, hangerMaterial, inde
       addEmbossedPatch(group, createHoodieSleevePanelShape(side), panelMat, 0.145, 0.01, 0.006);
     });
 
-    // Raised, layered monster patch inspired by the reference artwork.
     addEmbossedPatch(group, createHoodieBlobShape(false), patchBaseMat, 0.235, 0.028, 0.014);
     addEmbossedPatch(group, createHoodieBlobShape(true), panelMat, 0.269, 0.014, 0.009);
 
@@ -839,7 +1097,7 @@ function buildSweatshirtMesh(colorHex, fabricBump, ribBump, hangerMaterial, inde
   };
 }
 
-export const Rack3DSection = ({ onReady }) => {
+export const LegacyRack3DSection = ({ onReady }) => {
   const { t, formatPrice, productText, colorName } = useLanguage();
   const { products, addToCart, showToast, openProductDetails } = useStore();
   const sectionRef = useRef(null);
@@ -862,6 +1120,10 @@ export const Rack3DSection = ({ onReady }) => {
   const [selectedSize, setSelectedSize] = useState('');
   const [detailsExpanded, setDetailsExpanded] = useState(false);
   const [autoSpin, setAutoSpin] = useState(false);
+  const [prefersReducedMotion, setPrefersReducedMotion] = useState(() =>
+    typeof window !== 'undefined' &&
+    window.matchMedia?.('(prefers-reduced-motion: reduce)').matches
+  );
   const [zoomLevel, setZoomLevel] = useState(1);
   const [hoveredIndex, setHoveredIndex] = useState(-1);
   const [sizeGuideOpen, setSizeGuideOpen] = useState(false);
@@ -1161,6 +1423,23 @@ export const Rack3DSection = ({ onReady }) => {
     canvas.addEventListener('wheel', handleCanvasWheel, { passive: false });
 
     const clock = new THREE.Clock();
+    const motionQuery = window.matchMedia?.('(prefers-reduced-motion: reduce)');
+    let reduceMotion = Boolean(motionQuery?.matches);
+    setPrefersReducedMotion(reduceMotion);
+    const handleMotionPreferenceChange = (event) => {
+      reduceMotion = event.matches;
+      setPrefersReducedMotion(event.matches);
+      if (event.matches) {
+        setAutoSpin(false);
+        runtime.velocityX = 0;
+        runtime.velocityY = 0;
+      }
+    };
+    if (motionQuery?.addEventListener) {
+      motionQuery.addEventListener('change', handleMotionPreferenceChange);
+    } else {
+      motionQuery?.addListener?.(handleMotionPreferenceChange);
+    }
     let frameId = 0;
     let initFrameId = 0;
     let nextRackItemIndex = 0;
@@ -1204,8 +1483,11 @@ export const Rack3DSection = ({ onReady }) => {
 
         if (isSelected) {
           if (!pointer.dragging) {
-            if (controls.autoSpin) {
+            if (controls.autoSpin && !reduceMotion) {
               runtime.rotationY += 0.015;
+            } else if (reduceMotion) {
+              runtime.velocityX = 0;
+              runtime.velocityY = 0;
             } else {
               runtime.rotationY += runtime.velocityY;
               runtime.rotationX = clamp(runtime.rotationX + runtime.velocityX, -1.15, 1.15);
@@ -1227,8 +1509,8 @@ export const Rack3DSection = ({ onReady }) => {
           return;
         }
 
-        const swayZ = Math.sin(elapsed * 1.15 + index * 0.9) * 0.025;
-        const swayY = Math.sin(elapsed * 0.9 + index * 1.1) * 0.035;
+        const swayZ = reduceMotion ? 0 : Math.sin(elapsed * 1.15 + index * 0.9) * 0.025;
+        const swayY = reduceMotion ? 0 : Math.sin(elapsed * 0.9 + index * 1.1) * 0.035;
         const recedeZ = isInspecting ? -3 : isHovered ? 0.55 : 0;
         const recedeY = isInspecting ? -1 : isHovered ? 0.14 : 0;
         const targetPosition = new THREE.Vector3(
@@ -1285,6 +1567,11 @@ export const Rack3DSection = ({ onReady }) => {
       cancelAnimationFrame(initFrameId);
       observer?.disconnect();
       document.removeEventListener('visibilitychange', handleVisibilityChange);
+      if (motionQuery?.removeEventListener) {
+        motionQuery.removeEventListener('change', handleMotionPreferenceChange);
+      } else {
+        motionQuery?.removeListener?.(handleMotionPreferenceChange);
+      }
       window.removeEventListener('resize', resize);
       canvas.removeEventListener('wheel', handleCanvasWheel);
       const materialTextures = new Set();
@@ -1593,9 +1880,10 @@ export const Rack3DSection = ({ onReady }) => {
               <button
                 type="button"
                 onClick={() => setAutoSpin((current) => !current)}
+                disabled={prefersReducedMotion}
                 aria-pressed={autoSpin}
-                title={t('Toggle automatic 360-degree rotation')}
-                className={`flex min-h-11 items-center gap-1.5 whitespace-nowrap rounded-full px-2.5 py-2 text-[9px] font-bold transition sm:px-3 sm:text-[10px] ${
+                title={t(prefersReducedMotion ? 'Automatic rotation is disabled by reduced motion preference' : 'Toggle automatic 360-degree rotation')}
+                className={`flex min-h-11 items-center gap-1.5 whitespace-nowrap rounded-full px-2.5 py-2 text-[9px] font-bold transition disabled:cursor-not-allowed disabled:opacity-50 sm:px-3 sm:text-[10px] ${
                   autoSpin
                     ? 'bg-[#141413] text-[#F5F1EA]'
                     : 'bg-[#EDE7DC] text-[#141413]'
@@ -1891,3 +2179,5 @@ export const Rack3DSection = ({ onReady }) => {
     </section>
   );
 };
+
+   ========================================================================== */

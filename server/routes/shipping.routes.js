@@ -3,7 +3,7 @@ const { getShippingZonesAdmin, createShippingZone, updateShippingZone, deleteShi
 const { protect, authorize } = require('../middleware/authMiddleware');
 
 const router = express.Router();
-router.use(protect, authorize('admin', 'staff'));
+router.use(protect, authorize('admin'));
 router.get('/', getShippingZonesAdmin);
 router.post('/', createShippingZone);
 router.put('/:id', updateShippingZone);

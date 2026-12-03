@@ -13,14 +13,10 @@ export default function AdminLogin({ onLoginSuccess, notice = "" }) {
     setLoading(true);
     try {
       const data = await adminApi.login({ email, password });
-      if (!data?.token) {
-        throw new Error("The server did not return an admin session.");
+      if (data?.user?.role !== "admin") {
+        await adminApi.logout();
+        throw new Error("This account does not have admin access.");
       }
-      if (!["admin", "staff"].includes(data?.user?.role)) {
-        adminApi.clearSession();
-        throw new Error("This account does not have admin or staff access.");
-      }
-      localStorage.setItem("aw_admin_token", data.token);
       if (onLoginSuccess) {
         onLoginSuccess(data.user);
       }

@@ -37,6 +37,11 @@ const errorHandler = (err, req, res, next) => {
       .join(', ');
   }
 
+  if (statusCode >= 500) {
+    console.error(err);
+    message = 'Internal Server Error';
+  }
+
   res.status(statusCode).json({
     success: false,
     message,

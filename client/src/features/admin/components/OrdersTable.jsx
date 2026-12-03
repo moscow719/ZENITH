@@ -47,6 +47,7 @@ function stopRowClick(event) {
 export default function OrdersTable({
   orders = [],
   onOrdersChange,
+  onFilterChange,
   loading = false,
   emptyText = "No orders found.",
 }) {
@@ -206,7 +207,11 @@ export default function OrdersTable({
               id="order-search"
               type="search"
               value={search}
-              onChange={(event) => setSearch(event.target.value)}
+              onChange={(event) => {
+                const value = event.target.value;
+                setSearch(value);
+                onFilterChange?.({ search: value, status: statusFilter });
+              }}
               placeholder="Search order or name"
               className="w-full rounded-lg border border-zinc-700 bg-zinc-950 px-3 py-2 text-sm text-zinc-100 placeholder:text-zinc-500 focus:border-blue-500 focus:outline-none sm:w-64"
             />
@@ -214,7 +219,11 @@ export default function OrdersTable({
             <select
               id="order-status-filter"
               value={statusFilter}
-              onChange={(event) => setStatusFilter(event.target.value)}
+              onChange={(event) => {
+                const value = event.target.value;
+                setStatusFilter(value);
+                onFilterChange?.({ search, status: value });
+              }}
               className="rounded-lg border border-zinc-700 bg-zinc-950 px-3 py-2 text-sm text-zinc-100 focus:border-blue-500 focus:outline-none"
             >
               {STATUS_FILTERS.map(([value, label]) => <option key={value} value={value}>{label}</option>)}

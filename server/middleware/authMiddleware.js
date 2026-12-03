@@ -1,12 +1,35 @@
 const jwt = require('jsonwebtoken');
 const User = require('../models/User');
 
+const TOKEN_COOKIE_NAME = 'atelier_token';
+
+const extractCookieToken = (cookieHeader = '') => {
+  if (typeof cookieHeader !== 'string' || !cookieHeader) return '';
+  const parts = cookieHeader.split(';');
+  for (const part of parts) {
+    const idx = part.indexOf('=');
+    if (idx === -1) continue;
+    const key = part.slice(0, idx).trim();
+    if (key === TOKEN_COOKIE_NAME) {
+      try {
+        return decodeURIComponent(part.slice(idx + 1).trim());
+      } catch {
+        return part.slice(idx + 1).trim();
+      }
+    }
+  }
+  return '';
+};
+
 const protect = async (req, res, next) => {
   let token;
 
-  if (req.headers.authorization && req.headers.authorization.startsWith('Bearer ')) {
-    token = req.headers.authorization.split(' ')[1];
-  }
+  const authorization = req.headers.authorization;
+  const bearerToken =
+    typeof authorization === 'string' && authorization.startsWith('Bearer ')
+      ? authorization.slice('Bearer '.length).trim()
+      : '';
+  token = bearerToken || extractCookieToken(req.headers.cookie);
 
   if (!token) {
     res.status(401);
@@ -40,4 +63,4 @@ const authorize = (...roles) => {
   };
 };
 
-module.exports = { protect, authorize };
+module.exports = { protect, authorize, TOKEN_COOKIE_NAME };
