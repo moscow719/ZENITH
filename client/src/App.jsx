@@ -12,9 +12,6 @@ import {
   truncateDescription,
 } from './seo/siteMeta';
 
-const Rack3DSection = lazy(() =>
-  import('./features/rack3d/Rack3DSection').then((module) => ({ default: module.Rack3DSection }))
-);
 const CatalogSection = lazy(() =>
   import('./features/catalog/CatalogSection').then((module) => ({ default: module.CatalogSection }))
 );
@@ -111,19 +108,8 @@ const StorefrontContent = () => {
   } = useStore();
   const [bagOpen, setBagOpen] = useState(false);
   const [bagInitialStep, setBagInitialStep] = useState('bag');
-  const [rackRequested, setRackRequested] = useState(false);
   const closeBag = useCallback(() => setBagOpen(false), []);
-  const markRackReady = useCallback(() => {}, []);
   useStorefrontMeta({ language, productDetails, orderTrackingSession, productText, formatPrice });
-
-  useEffect(() => {
-    const prefersReducedMotion = window.matchMedia?.('(prefers-reduced-motion: reduce)').matches;
-    const delayMs = prefersReducedMotion ? 500 : 1200;
-    const rackTimer = window.setTimeout(() => {
-      setRackRequested(true);
-    }, delayMs);
-    return () => window.clearTimeout(rackTimer);
-  }, []);
 
   const totalBagItems = cart.reduce((sum, item) => sum + item.quantity, 0);
 
@@ -140,7 +126,7 @@ const StorefrontContent = () => {
       <header className="rack-header pointer-events-none fixed inset-x-0 top-0 z-40">
         <div className="mx-auto flex h-16 min-w-0 max-w-7xl items-center justify-between gap-1 px-3 sm:h-20 sm:gap-2 sm:px-6 lg:px-8">
           <a
-            href="#rack-3d"
+            href="#catalog"
             className="atelier-brand pointer-events-auto min-w-0 shrink text-[13px] italic tracking-[0.1em] sm:text-lg sm:tracking-[0.18em]"
           >
             <span className="block truncate">
@@ -153,12 +139,6 @@ const StorefrontContent = () => {
             aria-label={t('Main navigation')}
             className="rack-navigation pointer-events-auto flex min-w-0 shrink items-center gap-0.5 rounded-full border border-[#141413]/10 bg-[#F5F1EA]/90 px-1 py-1 text-[9px] font-semibold tracking-wide text-[#141413]/80 shadow-sm backdrop-blur-md sm:gap-1.5 sm:px-3 sm:text-[11px] sm:tracking-wider"
           >
-            <a
-              href="#rack-3d"
-              className="whitespace-nowrap rounded-full px-2 py-2 transition hover:bg-white hover:text-[#141413] sm:px-3.5"
-            >
-              {t('Rack')}
-            </a>
             <a
               href="#catalog"
               className="whitespace-nowrap rounded-full px-2 py-2 transition hover:bg-white hover:text-[#141413] sm:px-3.5"
@@ -225,16 +205,7 @@ const StorefrontContent = () => {
         </div>
       </header>
 
-      <main className="flex-1">
-        <div id="rack-3d">
-          <Suspense fallback={<StoreSectionFallback label={t('Preparing the atelier')} className="min-h-[75vh]" />}>
-            {rackRequested ? (
-              <Rack3DSection onReady={markRackReady} />
-            ) : (
-              <StoreSectionFallback label={t('Preparing the atelier')} className="min-h-[75vh]" />
-            )}
-          </Suspense>
-        </div>
+      <main className="flex-1 pt-16 sm:pt-20">
         <Suspense fallback={<StoreSectionFallback label={t('Loading the collection')} className="min-h-[35vh]" />}>
           <CatalogSection />
         </Suspense>
