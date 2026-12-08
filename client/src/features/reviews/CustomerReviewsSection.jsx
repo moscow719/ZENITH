@@ -1,16 +1,9 @@
 import React, { useEffect, useState } from 'react';
 import { useLanguage } from '../../context/LanguageContext';
 import { useStore } from '../../context/StoreContext';
+import { API_BASE_URL } from '../../services/apiBaseUrl';
 
 const STAR_VALUES = [1, 2, 3, 4, 5];
-
-const resolveApiBaseUrl = () => {
-  const raw =
-    (typeof import.meta !== 'undefined' &&
-      (import.meta.env?.VITE_API_URL || import.meta.env?.VITE_API_BASE_URL)) ||
-    '';
-  return String(raw).trim().replace(/\/+$/, '');
-};
 
 const TRUST_HIGHLIGHTS = [
   {
@@ -69,7 +62,6 @@ const ERROR_KEY_MAP = {
 export const CustomerReviewsSection = () => {
   const { t, productText } = useLanguage();
   const { products, showToast } = useStore();
-  const apiBaseUrl = resolveApiBaseUrl();
 
   const [reviews, setReviews] = useState([]);
   const [summary, setSummary] = useState({ averageRating: 0, totalCount: 0 });
@@ -88,7 +80,7 @@ export const CustomerReviewsSection = () => {
     let cancelled = false;
     const loadReviews = async () => {
       try {
-        const response = await fetch(`${apiBaseUrl}/api/reviews?limit=15`);
+        const response = await fetch(`${API_BASE_URL}/reviews?limit=15`);
         if (!response.ok) return;
         const data = await response.json();
         if (cancelled) return;
@@ -110,7 +102,7 @@ export const CustomerReviewsSection = () => {
     return () => {
       cancelled = true;
     };
-  }, [apiBaseUrl]);
+  }, []);
 
   useEffect(() => {
     if (reviews.length <= 1 || formOpen) return undefined;
