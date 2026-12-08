@@ -3,30 +3,30 @@ export const META_DESCRIPTION_MAX_LENGTH = 160;
 
 export const SITE_META = {
   en: {
-    siteName: 'Atelier Wardrobe',
+    siteName: 'ZENITH',
     locale: 'en_US',
-    homeTitle: 'Atelier Wardrobe — Heavyweight Sweatshirts and Knitwear',
+    homeTitle: 'ZENITH | Official Store',
     homeDescription:
       'Structured heavyweight sweatshirts, hoodies and knitwear. Explore the collection on an interactive 3D rack, pick your size and order online.',
     trackingTitle: 'Track Your Order',
     trackingDescription:
-      'Check the status of your Atelier Wardrobe order with your order number and email or phone.',
+      'Check the status of your ZENITH order with your order number and email or phone.',
   },
   ar: {
-    siteName: 'أتيليه ووردروب',
+    siteName: 'ZENITH',
     locale: 'ar_EG',
-    homeTitle: 'أتيليه ووردروب — سويت شيرت وتريكو بخامات ثقيلة',
+    homeTitle: 'ZENITH | Official Store',
     homeDescription:
       'سويت شيرت وهوديز وتريكو بخامات ثقيلة وتصميم متين. استكشف المجموعة على رف ثلاثي الأبعاد، واختر مقاسك واطلب أونلاين.',
     trackingTitle: 'تتبّع طلبك',
     trackingDescription:
-      'تابع حالة طلبك من أتيليه ووردروب باستخدام رقم الطلب والبريد الإلكتروني أو رقم الهاتف.',
+      'تابع حالة طلبك من ZENITH باستخدام رقم الطلب والبريد الإلكتروني أو رقم الهاتف.',
   },
 };
 
 export const ADMIN_META = {
-  siteName: 'Atelier Admin',
-  description: 'Atelier Wardrobe store administration.',
+  siteName: 'ZENITH Admin',
+  description: 'ZENITH store administration.',
   robots: 'noindex, nofollow',
 };
 
