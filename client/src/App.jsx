@@ -4,6 +4,7 @@ import { useLanguage } from './context/LanguageContext';
 import LanguageSwitcher from './components/LanguageSwitcher';
 import { StoreFooter } from './components/StoreFooter';
 import { IntroSplash } from './components/IntroSplash';
+import { HeroSlideshow } from './components/HeroSlideshow';
 import { useDocumentMeta } from './hooks/useDocumentMeta';
 import {
   DEFAULT_OG_IMAGE,
@@ -205,7 +206,8 @@ const StorefrontContent = () => {
         </div>
       </header>
 
-      <main className="flex-1 pt-16 sm:pt-20">
+      <main className="flex-1">
+        <HeroSlideshow />
         <Suspense fallback={<StoreSectionFallback label={t('Loading the collection')} className="min-h-[35vh]" />}>
           <CatalogSection />
         </Suspense>
