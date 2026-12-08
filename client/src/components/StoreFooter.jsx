@@ -26,7 +26,7 @@ export const StoreFooter = () => {
     window.setTimeout(() => {
       setEmail('');
       setSubmitting(false);
-      showToast(t('Subscribed to Atelier updates'));
+      showToast(t('Subscribed to ZENITH updates'));
     }, 250);
   };
 
@@ -39,7 +39,7 @@ export const StoreFooter = () => {
         <div className="grid grid-cols-1 gap-10 md:grid-cols-2 lg:grid-cols-12">
           <div className="space-y-4 lg:col-span-4">
             <p className="font-serif text-xl italic tracking-[0.14em] text-[#141413]">
-              ATELIER WARDROBE
+              {t('ZENITH')}
             </p>
             <p className="max-w-sm text-xs leading-relaxed text-[#5C5852]">
               {t('Structured heavyweight apparel crafted for everyday permanence, with local fulfillment across Egypt.')}
@@ -182,8 +182,8 @@ export const StoreFooter = () => {
         </div>
 
         <div className="mt-10 flex flex-col items-center justify-between gap-4 border-t border-[#141413]/12 pt-6 text-xs text-[#6E6A63] sm:flex-row">
-          <p className="uppercase tracking-[0.18em] text-[#141413]">ATELIER WARDROBE</p>
-          <p>{t('Structured Heavyweight Apparel — MERN Stack Edition')}</p>
+          <p className="uppercase tracking-[0.18em] text-[#141413]">{t('ZENITH')}</p>
+          <p>{t('Structured heavyweight apparel made for everyday wear.')}</p>
         </div>
       </div>
     </footer>

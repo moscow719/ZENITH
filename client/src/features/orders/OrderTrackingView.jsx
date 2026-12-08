@@ -216,7 +216,7 @@ export default function OrderTrackingView() {
       <header className="sticky top-0 z-20 border-b border-[#141413]/10 bg-[#F5F1EA]/95 backdrop-blur-md">
         <div className="mx-auto flex max-w-6xl items-center justify-between gap-4 px-4 py-3 sm:px-7 sm:py-4">
           <div>
-            <p className="text-[8px] uppercase tracking-[0.24em] text-[#77736C]">{t('Atelier Wardrobe')}</p>
+            <p className="text-[8px] uppercase tracking-[0.24em] text-[#77736C]">{t('ZENITH')}</p>
             <h1 className="atelier-serif text-xl sm:text-2xl">{t('Order Tracking')}</h1>
           </div>
           <button

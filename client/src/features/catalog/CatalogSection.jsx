@@ -52,7 +52,7 @@ export const CatalogSection = () => {
       <div className="flex flex-col md:flex-row md:items-end justify-between gap-6 mb-10 border-b border-[#141413]/15 pb-6">
         <div>
           <p className="text-xs uppercase tracking-[0.22em] text-[#6E6A63] mb-2">
-            {t('ATELIER WARDROBE — COLLECTION')}
+            {t('ZENITH | OFFICIAL STORE')}
           </p>
           <h2 className="text-3xl sm:text-4xl font-serif tracking-tight text-[#141413]">
             {t('Curated Pieces')}
@@ -200,7 +200,7 @@ export const CatalogSection = () => {
         })}
       </div>
       {catalogLoadMoreError ? (
-        <p role="alert" className="mt-5 text-center text-sm text-red-700">{catalogLoadMoreError}</p>
+        <p role="alert" className="mt-5 text-center text-sm text-red-700">{t(catalogLoadMoreError)}</p>
       ) : null}
       {catalogHasMore ? (
         <div className="mt-8 text-center">

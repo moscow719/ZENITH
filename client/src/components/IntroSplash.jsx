@@ -1,8 +1,10 @@
 import React, { useEffect, useState } from 'react';
+import { useLanguage } from '../context/LanguageContext';
 
 const INTRO_STORAGE_KEY = 'atelier_intro_seen';
 
 export const IntroSplash = () => {
+  const { t } = useLanguage();
   const [visible, setVisible] = useState(false);
   const [leaving, setLeaving] = useState(false);
 
@@ -233,7 +235,7 @@ export const IntroSplash = () => {
               animation: 'zenithFadeIn 1s ease 3.2s forwards',
             }}
           >
-            ATELIER WARDROBE
+            {t('ZENITH | Official Store')}
           </div>
           <div
             style={{
@@ -244,12 +246,12 @@ export const IntroSplash = () => {
               animation: 'zenithFadeIn 1s ease 3.6s forwards',
             }}
           >
-            Heavyweight form. Quiet fabric.
+            {t('Heavyweight form. Quiet fabric.')}
           </div>
         </div>
 
         <button type="button" className="zenith-skip" onClick={handleSkip}>
-          SKIP
+          {t('Skip')}
         </button>
         <div className={leaving ? 'zenith-progress zenith-hidden' : 'zenith-progress'} />
       </div>

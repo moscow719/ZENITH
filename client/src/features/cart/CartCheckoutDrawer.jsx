@@ -496,8 +496,8 @@ export const CartCheckoutDrawer = ({ isOpen, initialStep = 'bag', onClose }) => 
                     className="w-full rounded-xl border border-[#141413]/20 bg-[#FAF8F5] px-4 py-2.5 text-sm outline-none focus:border-[#141413]"
                   >
                     <option value="cod">{t('Cash on Delivery')}</option>
-                    <option value="instapay">InstaPay</option>
-                    <option value="vodafone_cash">Vodafone Cash</option>
+                    <option value="instapay">{t('InstaPay')}</option>
+                    <option value="vodafone_cash">{t('Vodafone Cash')}</option>
                   </select>
                 </div>
               </div>

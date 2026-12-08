@@ -586,7 +586,7 @@ function createHoodieLabelTexture() {
   context.letterSpacing = '5px';
   context.textAlign = 'center';
   context.textBaseline = 'middle';
-  context.fillText('ATELIER / 01', canvas.width / 2, canvas.height / 2);
+  context.fillText('ZENITH / 01', canvas.width / 2, canvas.height / 2);
   const texture = new THREE.CanvasTexture(canvas);
   texture.colorSpace = THREE.SRGBColorSpace;
   texture.needsUpdate = true;

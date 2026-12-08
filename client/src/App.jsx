@@ -40,11 +40,14 @@ const OverlayFallback = ({ label }) => (
   </div>
 );
 
-const AdminFallback = () => (
-  <div className="flex min-h-screen items-center justify-center bg-zinc-950 text-xs uppercase tracking-[0.2em] text-zinc-300">
-    Loading Atelier Admin
-  </div>
-);
+const AdminFallback = () => {
+  const { t } = useLanguage();
+  return (
+    <div className="flex min-h-screen items-center justify-center bg-zinc-950 text-xs uppercase tracking-[0.2em] text-zinc-300">
+      {t('Loading ZENITH Admin')}
+    </div>
+  );
+};
 
 function isAdminPath() {
   const path = window.location.pathname || '';
@@ -128,11 +131,11 @@ const StorefrontContent = () => {
         <div className="mx-auto flex h-16 min-w-0 max-w-7xl items-center justify-between gap-1 px-3 sm:h-20 sm:gap-2 sm:px-6 lg:px-8">
           <a
             href="#catalog"
-            className="atelier-brand pointer-events-auto min-w-0 shrink text-[13px] italic tracking-[0.1em] sm:text-lg sm:tracking-[0.18em]"
+            className="atelier-brand pointer-events-auto min-w-0 shrink rounded-full border border-[#141413]/10 bg-[#F5F1EA]/90 px-3.5 py-2 text-[13px] font-semibold italic tracking-[0.14em] text-[#141413] shadow-sm backdrop-blur-md sm:px-4 sm:text-base sm:tracking-[0.2em]"
           >
             <span className="block truncate">
-              <span className="atelier-brand__long">ATELIER <span className="atelier-brand__word">WARDROBE</span></span>
-              <span className="atelier-brand__short hidden">AW</span>
+              <span className="atelier-brand__long">{t('ZENITH')}</span>
+              <span className="atelier-brand__short hidden">Z</span>
             </span>
           </a>
 

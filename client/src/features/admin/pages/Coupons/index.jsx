@@ -119,7 +119,7 @@ export default function CouponsPage() {
           <input
             type="text"
             required
-            placeholder="Code (e.g. ATELIER10)"
+            placeholder="Code (e.g. ZENITH10)"
             value={code}
             onChange={(e) => setCode(e.target.value)}
             className="rounded-lg border border-zinc-700 bg-zinc-950 px-3 py-2 text-sm uppercase text-white"

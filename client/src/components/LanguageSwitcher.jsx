@@ -15,7 +15,7 @@ export default function LanguageSwitcher({ className = '' }) {
         type="button"
         onClick={() => setLanguage('en')}
         aria-pressed={language === 'en'}
-        aria-label="English"
+        aria-label={t('English')}
         className={`min-h-8 rounded-full px-2.5 transition ${language === 'en' ? 'bg-[#F5F1EA] text-[#141413]' : 'text-white hover:bg-white/15'}`}
       >
         EN
@@ -24,7 +24,7 @@ export default function LanguageSwitcher({ className = '' }) {
         type="button"
         onClick={() => setLanguage('ar')}
         aria-pressed={language === 'ar'}
-        aria-label="العربية"
+        aria-label={t('Arabic')}
         className={`min-h-8 rounded-full px-2.5 text-[10px] transition ${language === 'ar' ? 'bg-[#F5F1EA] text-[#141413]' : 'text-white hover:bg-white/15'}`}
       >
         عربي

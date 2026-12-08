@@ -146,7 +146,7 @@ export const CustomerReviewsSection = () => {
         body: JSON.stringify({
           authorName: trimmedName,
           productId: selectedProduct?._id || '',
-          productTitle: selectedProduct?.title || 'ATELIER COLLECTION',
+          productTitle: selectedProduct?.title || t('ZENITH COLLECTION'),
           orderNumber: orderNumber.trim(),
           rating,
           comment: trimmedComment,

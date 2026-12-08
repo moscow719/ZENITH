@@ -40,11 +40,11 @@ export default function AdminSidebar({ activeTab, onSelectTab, onLogout, onClose
       <div>
         <div className="mb-6 flex items-center gap-3 px-2 py-1">
           <div className="flex h-9 w-9 shrink-0 items-center justify-center rounded-xl bg-blue-600 text-sm font-bold text-white shadow-sm shadow-blue-600/30">
-            AW
+            Z
           </div>
           <div className="min-w-0">
             <h2 className="truncate text-base font-bold tracking-tight text-white">
-              Atelier Wardrobe
+              {t('ZENITH')}
             </h2>
             <p className="truncate text-[11px] font-medium text-slate-400">
               {t('Admin Workspace')}

@@ -15,7 +15,7 @@ export const SITE_META = {
   ar: {
     siteName: 'ZENITH',
     locale: 'ar_EG',
-    homeTitle: 'ZENITH | Official Store',
+    homeTitle: 'المتجر الرسمي | ZENITH',
     homeDescription:
       'سويت شيرت وهوديز وتريكو بخامات ثقيلة وتصميم متين. استكشف المجموعة على رف ثلاثي الأبعاد، واختر مقاسك واطلب أونلاين.',
     trackingTitle: 'تتبّع طلبك',

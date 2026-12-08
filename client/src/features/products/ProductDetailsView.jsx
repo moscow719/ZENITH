@@ -198,7 +198,7 @@ export default function ProductDetailsView() {
   };
 
   const detailPoints = [
-    ['Category', productText(product, 'categoryName') || t('Atelier Wardrobe')],
+    ['Category', productText(product, 'categoryName') || t('ZENITH')],
     ['Reference', product.sku || '—'],
     ['Availability', availableCount > 0 ? t('{{count}} pieces across sizes', { count: availableCount }) : t('Check size availability')],
   ];
@@ -210,7 +210,7 @@ export default function ProductDetailsView() {
       <header className="sticky top-0 z-30 border-b border-[#141413]/10 bg-[#F5F1EA]/95 backdrop-blur-md">
         <div className="mx-auto flex min-w-0 max-w-7xl items-center justify-between gap-3 px-3 py-3 sm:gap-4 sm:px-7 lg:px-10">
           <div className="min-w-0">
-            <p className="text-[8px] uppercase tracking-[0.24em] text-[#77736C]">{t('Atelier Wardrobe')}</p>
+            <p className="text-[8px] uppercase tracking-[0.24em] text-[#77736C]">{t('ZENITH')}</p>
             <p className="atelier-serif truncate text-lg sm:text-xl">{t('Product Details')}</p>
           </div>
           <button
@@ -330,8 +330,8 @@ export default function ProductDetailsView() {
               {language === 'ar'
                 ? product.descriptionAr || product.translations?.ar?.description
                   ? product.descriptionAr || product.translations?.ar?.description
-                  : t('A considered Atelier Wardrobe piece, designed to become part of your everyday rotation.')
-                : product.description || t('A considered Atelier Wardrobe piece, designed to become part of your everyday rotation.')}
+                  : t('A considered ZENITH piece, designed to become part of your everyday rotation.')
+                : product.description || t('A considered ZENITH piece, designed to become part of your everyday rotation.')}
             </p>
 
             <div className="mt-6 border-t border-[#141413]/10 pt-5">
@@ -486,8 +486,8 @@ export default function ProductDetailsView() {
                 <>
                   <p className="mt-3 text-sm leading-6 text-[#6E6A63]">
                     {language === 'ar'
-                      ? product.descriptionAr || product.translations?.ar?.description || t('A considered piece from the Atelier Wardrobe collection.')
-                      : product.description || t('A considered piece from the Atelier Wardrobe collection.')}
+                      ? product.descriptionAr || product.translations?.ar?.description || t('A considered piece from the ZENITH collection.')
+                      : product.description || t('A considered piece from the ZENITH collection.')}
                   </p>
                   <ul className="mt-5 divide-y divide-[#141413]/10 border-y border-[#141413]/10">
                     {features.map((feature) => <li key={feature} className="py-3 text-xs text-[#4F4B44]">{feature}</li>)}
@@ -523,7 +523,7 @@ export default function ProductDetailsView() {
 
               {activeTab === 'Shipping & Returns' && (
                 <p className="mt-3 text-sm leading-6 text-[#6E6A63]">
-                  {t('Shipping cost and complimentary-shipping eligibility are confirmed at checkout for your delivery zone. For return or exchange questions, contact Atelier Wardrobe before placing your order.')}
+                  {t('Shipping cost and complimentary-shipping eligibility are confirmed at checkout for your delivery zone. For return or exchange questions, contact ZENITH before placing your order.')}
                 </p>
               )}
             </div>
@@ -540,7 +540,7 @@ export default function ProductDetailsView() {
                   className="absolute inset-0 h-full w-full object-cover"
                 />
               ) : (
-                <div className="flex min-h-64 items-center justify-center text-[9px] uppercase tracking-[0.15em] text-[#77736C]">{t('Atelier Wardrobe')}</div>
+                <div className="flex min-h-64 items-center justify-center text-[9px] uppercase tracking-[0.15em] text-[#77736C]">{t('ZENITH')}</div>
               )}
               <span className="absolute bottom-3 left-3 bg-[#F5F1EA]/90 px-3 py-2 text-[8px] uppercase tracking-[0.16em]">{t('A closer look')}</span>
             </div>
@@ -595,7 +595,7 @@ export default function ProductDetailsView() {
           <section role="dialog" aria-modal="true" aria-labelledby="size-guide-title" className="w-full max-w-md border border-[#141413]/15 bg-[#F5F1EA] p-5 shadow-2xl sm:p-7">
             <div className="flex items-start justify-between gap-4 border-b border-[#141413]/10 pb-4">
               <div>
-                <p className="text-[8px] uppercase tracking-[0.2em] text-[#77736C]">{t('Atelier Wardrobe')}</p>
+                <p className="text-[8px] uppercase tracking-[0.2em] text-[#77736C]">{t('ZENITH')}</p>
                 <h2 id="size-guide-title" className="atelier-serif text-3xl">{t('Size Guide')}</h2>
               </div>
               <button type="button" onClick={() => setSizeGuideOpen(false)} aria-label={t('Close size guide')} className="flex h-9 w-9 items-center justify-center border border-[#141413]/20 text-lg">×</button>

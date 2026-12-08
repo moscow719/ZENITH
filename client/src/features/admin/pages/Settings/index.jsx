@@ -3,7 +3,7 @@ import { adminApi } from "../../services/adminApi";
 
 export default function SettingsPage() {
   const [form, setForm] = useState({
-    storeName: "Atelier Wardrobe",
+    storeName: "ZENITH",
     whatsappNumber: "",
     defaultShippingFee: "15",
     freeShippingThreshold: "250",

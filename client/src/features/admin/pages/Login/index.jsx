@@ -1,7 +1,9 @@
 import React, { useState } from "react";
 import { adminApi } from "../../services/adminApi";
+import { useLanguage } from "../../../../context/LanguageContext";
 
 export default function AdminLogin({ onLoginSuccess, notice = "" }) {
+  const { t } = useLanguage();
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
   const [loading, setLoading] = useState(false);
@@ -34,7 +36,7 @@ export default function AdminLogin({ onLoginSuccess, notice = "" }) {
         className="w-full min-w-0 max-w-md space-y-4 rounded-2xl border border-zinc-800 bg-zinc-900 p-4 shadow-xl sm:p-6"
       >
         <div>
-          <p className="text-xs uppercase tracking-wider text-zinc-400">Atelier Wardrobe</p>
+          <p className="text-xs uppercase tracking-wider text-zinc-400">{t("ZENITH")}</p>
           <h1 className="text-2xl font-bold text-white mt-1">Admin Sign In</h1>
         </div>
 
@@ -57,7 +59,7 @@ export default function AdminLogin({ onLoginSuccess, notice = "" }) {
             required
             value={email}
             onChange={(e) => setEmail(e.target.value)}
-            placeholder="admin@atelierwardrobe.com"
+            placeholder="admin@example.com"
             className="w-full rounded-lg border border-zinc-700 bg-zinc-950 px-3 py-2 text-sm text-white focus:border-white focus:outline-none"
           />
         </div>
