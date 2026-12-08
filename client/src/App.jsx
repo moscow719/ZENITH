@@ -3,6 +3,7 @@ import { StoreProvider, useStore } from './context/StoreContext';
 import { useLanguage } from './context/LanguageContext';
 import LanguageSwitcher from './components/LanguageSwitcher';
 import { StoreFooter } from './components/StoreFooter';
+import { IntroSplash } from './components/IntroSplash';
 import { useDocumentMeta } from './hooks/useDocumentMeta';
 import {
   DEFAULT_OG_IMAGE,
@@ -46,49 +47,6 @@ const AdminFallback = () => (
     Loading Atelier Admin
   </div>
 );
-
-const AtelierIntro = ({ exiting, onEnter, onExitComplete, t, language }) => {
-  useEffect(() => {
-    if (!exiting) return undefined;
-    const exitTimer = window.setTimeout(onExitComplete, 900);
-    return () => window.clearTimeout(exitTimer);
-  }, [exiting, onExitComplete]);
-
-  return (
-    <div
-      className={`atelier-intro fixed inset-0 z-[100] flex min-h-svh items-center justify-center px-6 ${
-        exiting ? 'atelier-intro--exiting pointer-events-none' : ''
-      }`}
-      aria-hidden={exiting}
-      onTransitionEnd={(event) => {
-        if (event.target === event.currentTarget && exiting) onExitComplete();
-      }}
-    >
-      <div className="atelier-intro__frame relative flex w-full max-w-5xl flex-col items-center justify-center border border-[#141413]/10 px-6 py-24 text-center sm:min-h-[70vh] sm:px-12">
-        <span className="atelier-intro__eyebrow mb-8 text-[9px] font-medium uppercase tracking-[0.34em] text-[#77736C] sm:text-[10px]">
-          {t('A considered collection')}
-        </span>
-        <h1 className="atelier-intro__title flex flex-col items-center text-[#141413]">
-          {language === 'ar' ? <span>أتيليه ووردروب</span> : <><span>ATELIER</span><span>WARDROBE</span></>}
-        </h1>
-        <p className="atelier-intro__subtitle mt-7 max-w-sm text-[10px] leading-6 tracking-[0.13em] text-[#6E6A63] sm:text-xs">
-          {t('Form, fabric, and the quiet art of getting dressed.')}
-        </p>
-        <button
-          type="button"
-          onClick={onEnter}
-          className="atelier-intro__enter mt-12 inline-flex min-h-11 items-center gap-4 border-b border-[#141413]/35 px-1 text-[9px] font-semibold uppercase tracking-[0.24em] text-[#141413] transition-colors hover:border-[#141413] hover:text-[#6E6A63] focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-[#141413]"
-        >
-          {t('Enter Atelier')}
-          <span aria-hidden="true" className={`rtl-mirror text-sm ${language === 'ar' ? 'inline-block' : ''}`}>→</span>
-        </button>
-        <span className="atelier-intro__edition absolute bottom-5 text-[8px] uppercase tracking-[0.25em] text-[#77736C]/75">
-          {t('Atelier Wardrobe · Studio collection')}
-        </span>
-      </div>
-    </div>
-  );
-};
 
 function isAdminPath() {
   const path = window.location.pathname || '';
@@ -154,43 +112,18 @@ const StorefrontContent = () => {
   const [bagOpen, setBagOpen] = useState(false);
   const [bagInitialStep, setBagInitialStep] = useState('bag');
   const [rackRequested, setRackRequested] = useState(false);
-  const [rackReady, setRackReady] = useState(false);
-  const [introRevealComplete, setIntroRevealComplete] = useState(false);
-  const [introPhase, setIntroPhase] = useState('visible');
   const closeBag = useCallback(() => setBagOpen(false), []);
-  const dismissIntro = useCallback(() => {
-    setIntroPhase((phase) => (phase === 'visible' ? 'exiting' : phase));
-  }, []);
-  const enterAtelier = useCallback(() => {
-    setRackRequested(true);
-    dismissIntro();
-  }, [dismissIntro]);
-  const finishIntro = useCallback(() => setIntroPhase('done'), []);
-  const markRackReady = useCallback(() => setRackReady(true), []);
+  const markRackReady = useCallback(() => {}, []);
   useStorefrontMeta({ language, productDetails, orderTrackingSession, productText, formatPrice });
 
   useEffect(() => {
     const prefersReducedMotion = window.matchMedia?.('(prefers-reduced-motion: reduce)').matches;
-    const minimumDisplayMs = prefersReducedMotion ? 800 : 3800;
-    const revealTimer = window.setTimeout(
-      () => {
-        setIntroRevealComplete(true);
-        setRackRequested(true);
-      },
-      minimumDisplayMs
-    );
-    return () => window.clearTimeout(revealTimer);
+    const delayMs = prefersReducedMotion ? 500 : 1200;
+    const rackTimer = window.setTimeout(() => {
+      setRackRequested(true);
+    }, delayMs);
+    return () => window.clearTimeout(rackTimer);
   }, []);
-
-  useEffect(() => {
-    if (introPhase !== 'visible') return undefined;
-    const failsafeTimer = window.setTimeout(dismissIntro, 9500);
-    return () => window.clearTimeout(failsafeTimer);
-  }, [dismissIntro, introPhase]);
-
-  useEffect(() => {
-    if (rackReady && introRevealComplete) dismissIntro();
-  }, [dismissIntro, introRevealComplete, rackReady]);
 
   const totalBagItems = cart.reduce((sum, item) => sum + item.quantity, 0);
 
@@ -202,6 +135,8 @@ const StorefrontContent = () => {
 
   return (
     <div className="flex min-h-screen min-w-0 max-w-full flex-col overflow-x-hidden bg-[#F5F1EA] text-[#141413]">
+      <IntroSplash />
+
       <header className="rack-header pointer-events-none fixed inset-x-0 top-0 z-40">
         <div className="mx-auto flex h-16 min-w-0 max-w-7xl items-center justify-between gap-1 px-3 sm:h-20 sm:gap-2 sm:px-6 lg:px-8">
           <a
@@ -330,16 +265,6 @@ const StorefrontContent = () => {
         <Suspense fallback={<OverlayFallback label={t('Loading order tracking')} />}>
           <OrderTrackingView />
         </Suspense>
-      )}
-
-      {introPhase !== 'done' && (
-        <AtelierIntro
-          exiting={introPhase === 'exiting'}
-          onEnter={enterAtelier}
-          onExitComplete={finishIntro}
-          t={t}
-          language={language}
-        />
       )}
 
       {bagToast && !bagOpen && (
