@@ -1,4 +1,4 @@
-import React, { useCallback, useEffect, useRef, useState } from 'react';
+import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import {
   X,
   Plus,
@@ -99,15 +99,35 @@ export const CartCheckoutDrawer = ({ isOpen, initialStep = 'bag', onClose }) => 
   const [isSubmitting, setIsSubmitting] = useState(false);
   const [receipt, setReceipt] = useState(null);
 
+  // Shipping rules come from the server so the displayed total matches what
+  // createOrder charges. The server stays the source of truth.
+  const [shippingZones, setShippingZones] = useState([]);
+  const [storeSettings, setStoreSettings] = useState(null);
+  const [shippingStatus, setShippingStatus] = useState('loading'); // 'loading' | 'ready' | 'error'
+
   const dialogRef = useRef(null);
   const previousFocusRef = useRef(null);
 
   const subtotal = cart.reduce((sum, item) => sum + item.price * item.quantity, 0);
-  const freeShippingThreshold = 3500;
-  const baseShippingFee =
-    cart.length === 0 ? 0 : subtotal >= freeShippingThreshold ? 0 : 120;
   const discountAmount = appliedCoupon ? appliedCoupon.discountAmount || 0 : 0;
-  const total = Math.max(0, subtotal - discountAmount + baseShippingFee);
+  const discountedSubtotal = Math.max(0, subtotal - discountAmount);
+
+  // Mirrors the logic in orderController.createOrderRecord.
+  const shippingFee = useMemo(() => {
+    if (cart.length === 0) return 0;
+    const zone = shippingZones.find(
+      (z) =>
+        typeof z.governorate === 'string' &&
+        z.governorate.toLowerCase() === customerInfo.governorate.toLowerCase()
+    );
+    const threshold = zone
+      ? zone.freeShippingThreshold ?? storeSettings?.freeShippingThreshold ?? 250
+      : storeSettings?.freeShippingThreshold ?? 250;
+    if (discountedSubtotal >= threshold) return 0;
+    return zone ? zone.fee : storeSettings?.defaultShippingFee ?? 15;
+  }, [cart.length, shippingZones, storeSettings, customerInfo.governorate, discountedSubtotal]);
+
+  const total = Math.max(0, discountedSubtotal + shippingFee);
 
   const updateCustomerField = (field, value) => {
     setCustomerInfo((current) => ({ ...current, [field]: value }));
@@ -127,6 +147,25 @@ export const CartCheckoutDrawer = ({ isOpen, initialStep = 'bag', onClose }) => 
     }
     previousFocusRef.current = null;
   }, [onClose, step]);
+
+  useEffect(() => {
+    if (!isOpen) return undefined;
+    let cancelled = false;
+    setShippingStatus('loading');
+    Promise.all([storeApi.getShippingZones(), storeApi.getSettings()])
+      .then(([zonesRes, settingsRes]) => {
+        if (cancelled) return;
+        setShippingZones(zonesRes.zones || []);
+        setStoreSettings(settingsRes.settings || null);
+        setShippingStatus('ready');
+      })
+      .catch(() => {
+        if (!cancelled) setShippingStatus('error');
+      });
+    return () => {
+      cancelled = true;
+    };
+  }, [isOpen]);
 
   useEffect(() => {
     if (!isOpen) return undefined;
@@ -237,6 +276,21 @@ export const CartCheckoutDrawer = ({ isOpen, initialStep = 'bag', onClose }) => 
       return;
     }
 
+    if (shippingStatus !== 'ready') {
+      setFormError(
+        shippingStatus === 'loading'
+          ? t('Calculating shipping, please wait')
+          : t('Could not load shipping rates. Please refresh and try again.')
+      );
+      return;
+    }
+
+    const missingSize = cart.some((item) => !item.size || !String(item.size).trim());
+    if (missingSize) {
+      setFormError(t('Please select a size for every item in your bag'));
+      return;
+    }
+
     setIsSubmitting(true);
     try {
       const payload = {
@@ -255,7 +309,7 @@ export const CartCheckoutDrawer = ({ isOpen, initialStep = 'bag', onClose }) => 
           productId: item.productId,
           sku: item.sku,
           slug: item.slug,
-          size: item.size || 'M',
+          size: item.size,
           colorName: item.colorName || '',
           quantity: item.quantity,
         })),
@@ -567,7 +621,11 @@ export const CartCheckoutDrawer = ({ isOpen, initialStep = 'bag', onClose }) => 
                 <div className="flex justify-between">
                   <span className="text-[#141413]/70">{t('Shipping')}</span>
                   <span>
-                    {baseShippingFee === 0 ? t('Free') : formatPrice(baseShippingFee)}
+                    {shippingStatus !== 'ready'
+                      ? '...'
+                      : shippingFee === 0
+                        ? t('Free')
+                        : formatPrice(shippingFee)}
                   </span>
                 </div>
                 <div className="flex justify-between border-t border-[#141413]/10 pt-3 text-base font-semibold">
@@ -578,7 +636,7 @@ export const CartCheckoutDrawer = ({ isOpen, initialStep = 'bag', onClose }) => 
 
               <button
                 type="submit"
-                disabled={isSubmitting || cart.length === 0}
+                disabled={isSubmitting || cart.length === 0 || shippingStatus !== 'ready'}
                 className="w-full rounded-full bg-[#141413] py-3.5 text-sm font-medium text-[#F5F1EA] transition hover:bg-[#141413]/90 disabled:cursor-not-allowed disabled:opacity-50"
               >
                 {isSubmitting ? t('Processing checkout...') : t('Place Order')}
@@ -739,7 +797,11 @@ export const CartCheckoutDrawer = ({ isOpen, initialStep = 'bag', onClose }) => 
               <div className="flex justify-between text-xs text-[#141413]/60">
                 <span>{t('Shipping')}</span>
                 <span>
-                  {baseShippingFee === 0 ? t('Free') : formatPrice(baseShippingFee)}
+                  {shippingStatus !== 'ready'
+                    ? '...'
+                    : shippingFee === 0
+                      ? t('Free')
+                      : formatPrice(shippingFee)}
                 </span>
               </div>
             </div>

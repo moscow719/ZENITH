@@ -9,12 +9,12 @@ const storeSettingsSchema = new mongoose.Schema(
     },
     currency: {
       type: String,
-      default: 'USD',
+      default: 'EGP',
       trim: true,
     },
     currencySymbol: {
       type: String,
-      default: '$',
+      default: 'EGP',
       trim: true,
     },
     defaultShippingFee: {

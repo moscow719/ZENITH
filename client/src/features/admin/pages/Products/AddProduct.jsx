@@ -70,7 +70,7 @@ export default function AddProduct({ onSaved, onCancel }) {
           />
         </div>
         <div>
-          <label className="block text-xs text-zinc-400 mb-1">Price ($)</label>
+          <label className="block text-xs text-zinc-400 mb-1">Price (EGP)</label>
           <input
             name="price"
             type="number"

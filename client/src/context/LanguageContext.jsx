@@ -243,6 +243,7 @@ const ARABIC_TRANSLATIONS = {
   'Remove from wishlist': 'إزالة من قائمة الأمنيات',
   'Add to wishlist': 'أضف إلى قائمة الأمنيات',
   'Free Shipping': 'توصيل مجاني',
+  'Shipping Info': 'معلومات الشحن',
   'Easy Returns': 'إرجاع سهل',
   'Secure Payment': 'دفع آمن',
   Details: 'التفاصيل',
@@ -441,6 +442,9 @@ const ARABIC_TRANSLATIONS = {
   'Invalid or expired coupon code': 'رمز الخصم غير صالح أو منتهي الصلاحية.',
   'Please fill in all required shipping fields': 'يرجى تعبئة جميع حقول التوصيل المطلوبة.',
   'Failed to place order. Please try again.': 'تعذّر إرسال الطلب. يرجى المحاولة مرة أخرى.',
+  'Please select a size for every item in your bag': 'يرجى اختيار المقاس لكل قطعة في الحقيبة.',
+  'Calculating shipping, please wait': 'جارٍ حساب الشحن، يرجى الانتظار.',
+  'Could not load shipping rates. Please refresh and try again.': 'تعذّر تحميل أسعار الشحن. يرجى تحديث الصفحة والمحاولة مرة أخرى.',
   'Thank you for your order': 'شكرًا لطلبك',
   'Vodafone Cash': 'فودافون كاش',
   InstaPay: 'إنستا باي',
@@ -540,7 +544,7 @@ export function formatPrice(amount) {
     minimumFractionDigits: 2,
     maximumFractionDigits: 2,
   }).format(numericAmount);
-  return `$${formattedAmount}`;
+  return `${formattedAmount} EGP`;
 }
 
 export function getLocalizedProductText(product, field, language = 'en') {

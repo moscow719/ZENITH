@@ -498,7 +498,9 @@ const createOrderRecord = async (req, res, session = null) => {
     const storeSettings = await attachSession(StoreSettings.findOne());
 
     const threshold = zone
-      ? zone.freeShippingThreshold
+      ? zone.freeShippingThreshold ??
+        storeSettings?.freeShippingThreshold ??
+        DEFAULT_FREE_SHIPPING_THRESHOLD
       : storeSettings?.freeShippingThreshold ?? DEFAULT_FREE_SHIPPING_THRESHOLD;
     if (discountedSubtotal < threshold) {
       shippingFee = zone

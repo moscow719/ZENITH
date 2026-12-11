@@ -433,7 +433,7 @@ export default function ProductDetailsView() {
             )}
 
             <div className="mt-5 grid grid-cols-3 gap-2">
-              <TrustMark title={t('Free Shipping')}>
+              <TrustMark title={t('Shipping Info')}>
                 <svg viewBox="0 0 24 24" className="h-4 w-4" fill="none" stroke="currentColor" strokeWidth="1.5" aria-hidden="true">
                   <path d="M3 7h11v10H3zM14 10h4l3 3v4h-7zM7 19a2 2 0 1 0 0-4 2 2 0 0 0 0 4ZM18 19a2 2 0 1 0 0-4 2 2 0 0 0 0 4Z" />
                 </svg>

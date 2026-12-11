@@ -110,7 +110,7 @@ export default function SettingsPage() {
 
       <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
         <div>
-          <label className="block text-xs text-zinc-400 mb-1">Default Shipping ($)</label>
+          <label className="block text-xs text-zinc-400 mb-1">Default Shipping (EGP)</label>
           <input
             name="defaultShippingFee"
             type="number"
@@ -122,7 +122,7 @@ export default function SettingsPage() {
         </div>
         <div>
           <label className="block text-xs text-zinc-400 mb-1">
-            Free Shipping Threshold ($)
+            Free Shipping Threshold (EGP)
           </label>
           <input
             name="freeShippingThreshold"
