@@ -5,6 +5,14 @@ const LANGUAGE_STORAGE_KEY = 'zenith_lang';
 const ARABIC_TRANSLATIONS = {
   'ZENITH | OFFICIAL STORE': 'المتجر الرسمي | ZENITH',
   'Curated Pieces': 'قطع مختارة بعناية',
+  '01 — IN SEASON': '01 — تشكيلة الموسم',
+  'Seasonal Edit': 'مختارات الموسم',
+  'Previous items': 'العناصر السابقة',
+  'Next items': 'العناصر التالية',
+  'Horizontal seasonal products list': 'قائمة المنتجات الموسمية الأفقية',
+  New: 'جديد',
+  'Quick View': 'نظرة سريعة',
+  'Quick Add': 'إضافة سريعة',
   All: 'الكل',
   'Sort: Featured': 'الترتيب: المميّزة',
   'Price: Low to High': 'السعر: من الأقل إلى الأعلى',
@@ -12,9 +20,11 @@ const ARABIC_TRANSLATIONS = {
   'View details for {{title}}': 'عرض تفاصيل {{title}}',
   'Toggle wishlist': 'تبديل قائمة الأمنيات',
   'Main navigation': 'التنقّل الرئيسي',
+  'Toggle navigation menu': 'فتح قائمة التنقّل',
+  'Product categories': 'فئات المنتجات',
   Language: 'اللغة',
   'Track an order': 'تتبّع طلبًا',
-  'Items': 'المنتجات',
+  Items: 'المنتجات',
   'Close order tracking': 'إغلاق تتبّع الطلب',
   '{{count}} left': 'متبقي {{count}}',
   '{{count}} pieces': '{{count}} قطعة',
@@ -26,19 +36,19 @@ const ARABIC_TRANSLATIONS = {
   'Enter a promo code first': 'أدخل رمز الخصم أولًا',
   'Promo code applied': 'تم تطبيق رمز الخصم',
   'Invalid promo code': 'رمز الخصم غير صالح',
-  'Atelier Garment': 'قطعة من أتيليه',
+  'ZENITH Garment': 'قطعة من ZENITH',
   'Select the size you usually wear. Stock availability for this piece is shown beside each size on the product page.': 'اختر المقاس الذي ترتديه عادةً. يظهر توفّر هذه القطعة بجانب كل مقاس في صفحة المنتج.',
   'Exact garment measurements are not available for this product.': 'قياسات هذه القطعة غير متاحة حاليًا.',
   'A closer look': 'نظرة عن قرب',
   'Close shopping bag': 'إغلاق حقيبة التسوّق',
-  'Card': 'بطاقة',
-  'Wallet': 'محفظة إلكترونية',
-  'email': 'البريد الإلكتروني',
-  'phone': 'الهاتف',
+  Card: 'بطاقة',
+  Wallet: 'محفظة إلكترونية',
+  email: 'البريد الإلكتروني',
+  phone: 'الهاتف',
   'Ref.': 'المرجع:',
-  'Processing': 'قيد التجهيز',
-  'Shipped': 'تم الشحن',
-  'Cancelled': 'ملغي',
+  Processing: 'قيد التجهيز',
+  Shipped: 'تم الشحن',
+  Cancelled: 'ملغي',
   'Warm Oatmeal': 'شوفان دافئ',
   'Obsidian Black': 'أسود داكن',
   'Forest Moss': 'أخضر طحلبي',
@@ -48,11 +58,11 @@ const ARABIC_TRANSLATIONS = {
   'Raw Linen': 'كتان خام',
   Sandstone: 'رملي',
   'Terracotta Clay': 'طيني محروق',
-  'Umber': 'بني داكن',
-  'Pieces': 'القطع',
+  Umber: 'بني داكن',
+  Pieces: 'القطع',
   'Decrease quantity of {{title}}': 'تقليل كمية {{title}}',
   'Increase quantity of {{title}}': 'زيادة كمية {{title}}',
-  'Discount': 'الخصم',
+  Discount: 'الخصم',
   'Your order total is confirmed securely before it reaches our studio.': 'يتم تأكيد إجمالي طلبك بأمان قبل وصوله إلى متجرنا.',
   'Sort products': 'ترتيب المنتجات',
   'Loading dashboard view': 'جارٍ تحميل لوحة التحكم',
@@ -142,7 +152,7 @@ const ARABIC_TRANSLATIONS = {
   'Enter code': 'أدخل الرمز',
   Apply: 'تطبيق',
   'Proceed to Checkout': 'المتابعة لإتمام الشراء',
-  'Shipping and final totals are confirmed when your order is placed.': 'تُؤكَّد رسوم التوصيل والإجمالي عند إرسال الطلب.',
+  'Shipping and final totals are confirmed when your order is placed.': 'تُؤكَّد رسوم التوصيل والإجمالي عند إرسال الطلب.',
   'Order confirmation': 'تأكيد الطلب',
   'Order received': 'تم استلام الطلب',
   'Thank you, {{name}}.': 'شكرًا لك، {{name}}.',
@@ -197,7 +207,7 @@ const ARABIC_TRANSLATIONS = {
   'New · No reviews yet': 'جديد · لا توجد مراجعات بعد',
   'New Arrival': 'وصل حديثًا',
   Featured: 'مميّز',
-  'Atelier Essential': 'من أساسيات أتيليه',
+  'ZENITH Essential': 'من أساسيات ZENITH',
   Category: 'الفئة',
   Reference: 'المرجع',
   Availability: 'التوفّر',
@@ -248,7 +258,7 @@ const ARABIC_TRANSLATIONS = {
   'Material details have not been added to this product record yet. Contact the studio if you need fabric information before ordering.': 'لم تُضف تفاصيل الخامة لهذا المنتج بعد. تواصل مع المتجر إذا احتجت إلى معلومات قبل الطلب.',
   'Select your size above. Availability is shown for each size using current stock.': 'اختر المقاس أعلاه. يظهر التوفّر لكل مقاس وفقًا للمخزون الحالي.',
   'Open Size Guide': 'افتح دليل المقاسات',
-  'Shipping cost and complimentary-shipping eligibility are confirmed at checkout for your delivery zone. For return or exchange questions, contact ZENITH before placing your order.': 'تُحدَّد رسوم التوصيل وإمكانية التوصيل المجاني عند إتمام الشراء. للاستفسار عن الإرجاع أو الاستبدال، تواصل مع ZENITH قبل الطلب.',
+  'Shipping cost and complimentary-shipping eligibility are confirmed at checkout for your delivery zone. For return or exchange questions, contact ZENITH before placing your order.': 'تُحدَّد رسوم التوصيل وإمكانية التوصيل المجاني عند إتمام الشراء. للاستفسار عن الإرجاع أو الاستبدال، تواصل مع ZENITH قبل الطلب.',
   'Continue exploring': 'اكتشف المزيد',
   'You May Also Like': 'قد يعجبك أيضًا',
   'Selected for you': 'اختيرت لك',
@@ -305,7 +315,7 @@ const ARABIC_TRANSLATIONS = {
   'Here’s what’s happening with your store today.': 'إليك آخر مستجدات متجرك اليوم.',
   Admin: 'المشرف',
   'Admin Workspace': 'مساحة الإدارة',
-  'Logout': 'تسجيل الخروج',
+  Logout: 'تسجيل الخروج',
   'Open navigation menu': 'فتح قائمة التنقّل',
   'Close navigation menu': 'إغلاق قائمة التنقّل',
   'Close navigation': 'إغلاق قائمة التنقّل',
@@ -323,7 +333,7 @@ const ARABIC_TRANSLATIONS = {
   'Shipping: {{price}}': 'التوصيل: {{price}}',
   'Total: {{price}}': 'الإجمالي: {{price}}',
   'No product image is available': 'لا تتوفر صورة لهذا المنتج',
-  'Original': 'اللون الأصلي',
+  Original: 'اللون الأصلي',
   Cairo: 'القاهرة',
   Giza: 'الجيزة',
   Alexandria: 'الإسكندرية',
@@ -457,7 +467,6 @@ const ARABIC_TRANSLATIONS = {
   'Shop Essentials': 'تسوّق الأساسيات',
   'Explore Drop': 'اكتشف الإصدار',
   'Shop Now': 'تسوّق الآن',
-  'ZENITH | Official Store': 'المتجر الرسمي | ZENITH',
   'Heavyweight form. Quiet fabric.': 'أقمشة متينة، وتصميم هادئ.',
   Skip: 'تخطّي',
 };
@@ -507,6 +516,11 @@ function readLanguage() {
   }
 }
 
+function applyLanguageToDocument(language) {
+  document.documentElement.lang = language;
+  document.documentElement.dir = language === 'ar' ? 'rtl' : 'ltr';
+}
+
 export function translate(text, language = 'en', values = {}) {
   const source = typeof text === 'string' ? text : String(text ?? '');
   const appliedCoupon = language === 'ar' ? source.match(/^Applied (.+)$/) : null;
@@ -520,13 +534,13 @@ export function translate(text, language = 'en', values = {}) {
   );
 }
 
-export function formatPrice(amount, language = 'en') {
+export function formatPrice(amount) {
   const numericAmount = Number(amount) || 0;
-  const formattedAmount = new Intl.NumberFormat(language === 'ar' ? 'en-EG' : 'en-US', {
+  const formattedAmount = new Intl.NumberFormat('en-US', {
     minimumFractionDigits: 2,
     maximumFractionDigits: 2,
   }).format(numericAmount);
-  return language === 'ar' ? `${formattedAmount} ج.م` : `$${formattedAmount}`;
+  return `$${formattedAmount}`;
 }
 
 export function getLocalizedProductText(product, field, language = 'en') {
@@ -568,6 +582,7 @@ export function LanguageProvider({ children }) {
   const [language, setLanguageState] = useState(readLanguage);
   const setLanguage = useCallback((nextLanguage) => {
     const next = nextLanguage === 'ar' ? 'ar' : 'en';
+    applyLanguageToDocument(next);
     setLanguageState(next);
     try {
       localStorage.setItem(LANGUAGE_STORAGE_KEY, next);
@@ -577,14 +592,15 @@ export function LanguageProvider({ children }) {
   }, []);
 
   useEffect(() => {
-    document.documentElement.lang = language;
-    document.documentElement.dir = language === 'ar' ? 'rtl' : 'ltr';
+    applyLanguageToDocument(language);
   }, [language]);
 
   useEffect(() => {
     const syncLanguage = (event) => {
       if (event.key === LANGUAGE_STORAGE_KEY) {
-        setLanguageState(event.newValue === 'ar' ? 'ar' : 'en');
+        const next = event.newValue === 'ar' ? 'ar' : 'en';
+        applyLanguageToDocument(next);
+        setLanguageState(next);
       }
     };
     window.addEventListener('storage', syncLanguage);

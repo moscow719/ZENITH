@@ -64,7 +64,7 @@ const OrderProgress = ({ status }) => {
               {index < ORDER_STAGES.length - 1 && (
                 <span
                   aria-hidden="true"
-                  className={`absolute left-1/2 top-[13px] h-px w-full ${
+                  className={`absolute start-1/2 top-[13px] h-px w-full ${
                     currentIndex > index ? 'bg-[#141413]' : 'bg-[#141413]/15'
                   }`}
                 />
@@ -78,12 +78,12 @@ const OrderProgress = ({ status }) => {
                       ? 'border-[#141413] bg-[#F5F1EA] text-[#141413] ring-4 ring-[#141413]/10'
                       : reached
                         ? 'border-[#141413] bg-[#141413] text-[#F5F1EA]'
-                        : 'border-[#141413]/20 bg-[#F5F1EA] text-[#8A847A]'
+                        : 'border-[#141413]/20 bg-[#F5F1EA] text-[var(--zenith-ink-muted)]'
                 }`}
               >
                 {completed ? '✓' : String(index + 1).padStart(2, '0')}
               </span>
-              <span className={`mt-2 px-0.5 text-[7px] uppercase leading-3 tracking-[0.04em] sm:text-[9px] sm:tracking-[0.1em] ${reached ? 'font-semibold text-[#141413]' : 'text-[#8A847A]'}`}>
+              <span className={`mt-2 px-0.5 text-[7px] uppercase leading-3 tracking-[0.04em] sm:text-[9px] sm:tracking-[0.1em] ${reached ? 'font-semibold text-[#141413]' : 'text-[var(--zenith-ink-muted)]'}`}>
                 {t(stage.label)}
               </span>
             </li>
@@ -216,7 +216,7 @@ export default function OrderTrackingView() {
       <header className="sticky top-0 z-20 border-b border-[#141413]/10 bg-[#F5F1EA]/95 backdrop-blur-md">
         <div className="mx-auto flex max-w-6xl items-center justify-between gap-4 px-4 py-3 sm:px-7 sm:py-4">
           <div>
-            <p className="text-[8px] uppercase tracking-[0.24em] text-[#77736C]">{t('ZENITH')}</p>
+            <p className="text-[8px] uppercase tracking-[0.24em] text-[var(--zenith-ink-muted)]">{t('ZENITH')}</p>
             <h1 className="atelier-serif text-xl sm:text-2xl">{t('Order Tracking')}</h1>
           </div>
           <button
@@ -232,9 +232,9 @@ export default function OrderTrackingView() {
 
       <main className="mx-auto max-w-6xl px-4 pb-14 pt-7 sm:px-7 sm:pb-20 sm:pt-10">
         <div className="mx-auto max-w-3xl text-center">
-          <p className="text-[8px] uppercase tracking-[0.24em] text-[#8A847A]">{t('A little closer to your door')}</p>
+          <p className="text-[8px] uppercase tracking-[0.24em] text-[var(--zenith-ink-muted)]">{t('A little closer to your door')}</p>
           <h2 className="atelier-serif mt-2 text-4xl sm:text-5xl">{t('Follow your order.')}</h2>
-          <p className="mx-auto mt-3 max-w-xl text-xs leading-5 text-[#6E6A63]">
+          <p className="mx-auto mt-3 max-w-xl text-xs leading-5 text-[var(--zenith-ink-muted)]">
             {t('Enter your order reference and the email or phone number used at checkout to see its latest status.')}
           </p>
         </div>
@@ -254,7 +254,7 @@ export default function OrderTrackingView() {
                 value={orderNumber}
                 onChange={(event) => setOrderNumber(event.target.value)}
                 placeholder="ATL-…"
-                className="mt-2 w-full border border-[#141413]/15 bg-[#F5F1EA] px-3 py-3 text-sm normal-case tracking-normal outline-none transition placeholder:text-[#8A847A] focus:border-[#141413]/50"
+                className="mt-2 w-full border border-[#141413]/15 bg-[#F5F1EA] px-3 py-3 text-sm normal-case tracking-normal outline-none transition placeholder:text-[var(--zenith-ink-muted)] focus:border-[#141413]/50"
               />
             </label>
 
@@ -276,7 +276,7 @@ export default function OrderTrackingView() {
                         setError('');
                       }}
                       className={`px-2.5 py-1 text-[8px] font-semibold uppercase tracking-[0.12em] transition ${
-                        verificationType === type ? 'bg-[#141413] text-[#F5F1EA]' : 'text-[#6E6A63] hover:text-[#141413]'
+                        verificationType === type ? 'bg-[#141413] text-[#F5F1EA]' : 'text-[var(--zenith-ink-muted)] hover:text-[#141413]'
                       }`}
                     >
                       {t(type)}
@@ -297,7 +297,7 @@ export default function OrderTrackingView() {
                 value={verificationValue}
                 onChange={(event) => setVerificationValue(event.target.value)}
                 placeholder={t(verificationType === 'email' ? 'Email used at checkout' : 'Phone used at checkout')}
-                className="w-full border border-[#141413]/15 bg-[#F5F1EA] px-3 py-3 text-sm outline-none transition placeholder:text-xs placeholder:text-[#8A847A] focus:border-[#141413]/50"
+                className="w-full border border-[#141413]/15 bg-[#F5F1EA] px-3 py-3 text-sm outline-none transition placeholder:text-xs placeholder:text-[var(--zenith-ink-muted)] focus:border-[#141413]/50"
               />
             </div>
 
@@ -311,7 +311,7 @@ export default function OrderTrackingView() {
           </div>
 
           {error && (
-            <p role="alert" className="mt-4 border-l-2 border-rose-800 bg-rose-950/[0.04] px-3 py-2.5 text-xs leading-5 text-rose-950">
+            <p role="alert" className="mt-4 border-s-2 border-rose-800 bg-rose-950/[0.04] px-3 py-2.5 text-xs leading-5 text-rose-950">
               {t(error)}
             </p>
           )}
@@ -320,7 +320,7 @@ export default function OrderTrackingView() {
         {loading && (
           <div role="status" className="mx-auto mt-8 max-w-3xl border border-[#141413]/10 bg-white/40 px-5 py-6 text-center">
             <span className="inline-block h-5 w-5 animate-spin rounded-full border-2 border-[#141413]/20 border-t-[#141413] align-middle" />
-            <span className="ml-3 text-[9px] font-semibold uppercase tracking-[0.16em] text-[#6E6A63]">{t('Finding your order')}</span>
+            <span className="ms-3 text-[9px] font-semibold uppercase tracking-[0.16em] text-[var(--zenith-ink-muted)]">{t('Finding your order')}</span>
           </div>
         )}
 
@@ -328,7 +328,7 @@ export default function OrderTrackingView() {
           <section className="mx-auto mt-8 max-w-5xl border border-[#141413]/10 bg-white/35 p-4 sm:mt-10 sm:p-7 lg:p-9">
             <div className="flex flex-col justify-between gap-3 border-b border-[#141413]/10 pb-5 sm:flex-row sm:items-end">
               <div>
-                <p className="text-[8px] uppercase tracking-[0.2em] text-[#8A847A]">{t('Order reference')}</p>
+                <p className="text-[8px] uppercase tracking-[0.2em] text-[var(--zenith-ink-muted)]">{t('Order reference')}</p>
                 <h2 dir="ltr" className="atelier-serif mt-1 text-2xl sm:text-3xl">{order.orderNumber}</h2>
               </div>
               <span className="w-fit border border-[#141413]/15 px-3 py-1.5 text-[8px] font-semibold uppercase tracking-[0.15em]">
@@ -342,10 +342,10 @@ export default function OrderTrackingView() {
               <div>
                 <div className="mb-4 flex items-end justify-between gap-3">
                   <div>
-                    <p className="text-[8px] uppercase tracking-[0.19em] text-[#8A847A]">{t('Your selection')}</p>
+                    <p className="text-[8px] uppercase tracking-[0.19em] text-[var(--zenith-ink-muted)]">{t('Your selection')}</p>
                     <h3 className="atelier-serif mt-1 text-2xl">{t('Order Items')}</h3>
                   </div>
-                  <span className="text-[9px] text-[#77736C]">{t('{{count}} pieces', { count: order.items?.reduce((sum, item) => sum + Number(item.quantity || 0), 0) || 0 })}</span>
+                  <span className="text-[9px] text-[var(--zenith-ink-muted)]">{t('{{count}} pieces', { count: order.items?.reduce((sum, item) => sum + Number(item.quantity || 0), 0) || 0 })}</span>
                 </div>
 
                 <div className="divide-y divide-[#141413]/10 border-y border-[#141413]/10">
@@ -363,7 +363,7 @@ export default function OrderTrackingView() {
                       <div className="flex min-w-0 flex-1 items-center justify-between gap-3">
                         <div>
                           <h4 className="font-serif text-base leading-tight sm:text-lg">{getLocalizedProductText(item, 'title', language)}</h4>
-                          <p className="mt-1 text-[9px] text-[#77736C]">
+                          <p className="mt-1 text-[9px] text-[var(--zenith-ink-muted)]">
                             {t('Size')} <bdi dir="ltr">{item.size}</bdi>{item.colorName ? ` · ${getLocalizedColorName(item.colorName, language)}` : ''} · {t('Qty')} <bdi dir="ltr">{item.quantity}</bdi>
                           </p>
                         </div>
@@ -377,35 +377,35 @@ export default function OrderTrackingView() {
 
                 <div className="mt-6 grid grid-cols-1 gap-4 border-b border-[#141413]/10 pb-6 text-xs sm:grid-cols-2">
                   <div>
-                    <p className="text-[8px] uppercase tracking-[0.17em] text-[#8A847A]">{t('Delivery address')}</p>
+                    <p className="text-[8px] uppercase tracking-[0.17em] text-[var(--zenith-ink-muted)]">{t('Delivery address')}</p>
                     <p className="mt-1 font-medium">{t(order.shippingCity)}{order.shippingGovernorate ? `، ${t(order.shippingGovernorate)}` : ''}</p>
-                    {order.shippingAddress && <p className="mt-1 text-[10px] text-[#77736C]">{order.shippingAddress}</p>}
+                    {order.shippingAddress && <p className="mt-1 text-[10px] text-[var(--zenith-ink-muted)]">{order.shippingAddress}</p>}
                   </div>
                   <div>
-                    <p className="text-[8px] uppercase tracking-[0.17em] text-[#8A847A]">{t('Payment')}</p>
+                    <p className="text-[8px] uppercase tracking-[0.17em] text-[var(--zenith-ink-muted)]">{t('Payment')}</p>
                     <p className="mt-1 font-medium">{t(PAYMENT_METHODS[order.paymentMethod] || formatStatus(order.paymentMethod))}</p>
                     <span className={`mt-1 inline-flex border px-2 py-1 text-[8px] font-semibold uppercase tracking-[0.12em] ${
                       paymentStatus === 'paid' ? 'border-emerald-900/20 bg-emerald-950/[0.04] text-emerald-900' :
                         paymentStatus === 'failed' || paymentStatus === 'refunded' ? 'border-rose-900/20 bg-rose-950/[0.04] text-rose-900' :
-                          'border-[#141413]/15 text-[#6E6A63]'
+                          'border-[#141413]/15 text-[var(--zenith-ink-muted)]'
                     }`}>
                       {t(PAYMENT_STATUS[paymentStatus] || formatStatus(paymentStatus))}
                     </span>
                   </div>
                 </div>
 
-                <div className="mt-4 grid gap-2 text-[9px] text-[#77736C] sm:grid-cols-2">
+                <div className="mt-4 grid gap-2 text-[9px] text-[var(--zenith-ink-muted)] sm:grid-cols-2">
                   <p>{t('Placed · {{date}}', { date: formatDate(order.createdAt, language) })}</p>
-                  <p className="sm:text-right">{t('Last updated · {{date}}', { date: formatDate(order.updatedAt, language) })}</p>
+                  <p className="sm:text-end">{t('Last updated · {{date}}', { date: formatDate(order.updatedAt, language) })}</p>
                 </div>
               </div>
 
               <aside className="h-fit border border-[#141413]/10 bg-[#EDE7DC]/65 p-4 sm:p-5">
-                <p className="text-[8px] uppercase tracking-[0.19em] text-[#8A847A]">{t('At a glance')}</p>
+                <p className="text-[8px] uppercase tracking-[0.19em] text-[var(--zenith-ink-muted)]">{t('At a glance')}</p>
                 <h3 className="atelier-serif mt-1 text-2xl">{t('Summary')}</h3>
                 <div className="mt-5 space-y-3 text-xs">
-                  <div className="flex justify-between gap-3"><span className="text-[#77736C]">{t('Subtotal')}</span><bdi dir="ltr">{formatPrice(order.subtotal || 0)}</bdi></div>
-                  <div className="flex justify-between gap-3"><span className="text-[#77736C]">{t('Shipping')}</span><bdi dir="ltr">{Number(order.shippingFee || 0) === 0 ? t('Complimentary') : formatPrice(order.shippingFee)}</bdi></div>
+                  <div className="flex justify-between gap-3"><span className="text-[var(--zenith-ink-muted)]">{t('Subtotal')}</span><bdi dir="ltr">{formatPrice(order.subtotal || 0)}</bdi></div>
+                  <div className="flex justify-between gap-3"><span className="text-[var(--zenith-ink-muted)]">{t('Shipping')}</span><bdi dir="ltr">{Number(order.shippingFee || 0) === 0 ? t('Complimentary') : formatPrice(order.shippingFee)}</bdi></div>
                   {Number(discount.amount || 0) > 0 && (
                     <div className="flex justify-between gap-3 text-emerald-900">
                       <span>{t('Discount')}{discount.code ? ` · ${discount.code}` : ''}</span>

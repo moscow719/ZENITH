@@ -70,7 +70,7 @@ const getProductBadge = (product) => {
       return 'New Arrival';
     }
   }
-  return product.isFeatured ? 'Featured' : product.categoryName || 'Atelier Essential';
+  return product.isFeatured ? 'Featured' : product.categoryName || 'ZENITH Essential';
 };
 
 const TrustMark = ({ title, children }) => (
@@ -210,7 +210,7 @@ export default function ProductDetailsView() {
       <header className="sticky top-0 z-30 border-b border-[#141413]/10 bg-[#F5F1EA]/95 backdrop-blur-md">
         <div className="mx-auto flex min-w-0 max-w-7xl items-center justify-between gap-3 px-3 py-3 sm:gap-4 sm:px-7 lg:px-10">
           <div className="min-w-0">
-            <p className="text-[8px] uppercase tracking-[0.24em] text-[#77736C]">{t('ZENITH')}</p>
+            <p className="text-[8px] uppercase tracking-[0.24em] text-[var(--zenith-ink-muted)]">{t('ZENITH')}</p>
             <p className="atelier-serif truncate text-lg sm:text-xl">{t('Product Details')}</p>
           </div>
           <button
@@ -225,7 +225,7 @@ export default function ProductDetailsView() {
       </header>
 
       {productDetailsLoading && (
-        <div className="border-b border-[#141413]/10 bg-[#EDE7DC] px-4 py-2 text-center text-[9px] uppercase tracking-[0.16em] text-[#77736C]">
+        <div className="border-b border-[#141413]/10 bg-[#EDE7DC] px-4 py-2 text-center text-[9px] uppercase tracking-[0.16em] text-[var(--zenith-ink-muted)]">
           {t('Refreshing product details…')}
         </div>
       )}
@@ -270,12 +270,12 @@ export default function ProductDetailsView() {
                   className="h-full min-h-[360px] w-full object-cover object-center sm:min-h-[520px] lg:min-h-[640px]"
                 />
               ) : (
-                <div className="flex min-h-[360px] items-center justify-center text-[10px] uppercase tracking-[0.18em] text-[#77736C] sm:min-h-[520px]">
+                <div className="flex min-h-[360px] items-center justify-center text-[10px] uppercase tracking-[0.18em] text-[var(--zenith-ink-muted)] sm:min-h-[520px]">
                   {t('Product image unavailable')}
                 </div>
               )}
               {activeColor && (
-                <span className="absolute bottom-4 left-4 border border-white/50 bg-[#F5F1EA]/90 px-3 py-2 text-[9px] uppercase tracking-[0.15em] shadow-sm">
+                <span className="absolute bottom-4 start-4 border border-white/50 bg-[#F5F1EA]/90 px-3 py-2 text-[9px] uppercase tracking-[0.15em] shadow-sm">
                   {colorName(activeColor)}
                 </span>
               )}
@@ -283,7 +283,7 @@ export default function ProductDetailsView() {
                 type="button"
                 onClick={() => setZoomOpen(true)}
                 disabled={!activeImage}
-                className="absolute right-3 top-3 border border-[#141413]/15 bg-[#F5F1EA]/90 px-3 py-2 text-[9px] font-semibold uppercase tracking-[0.15em] transition hover:bg-white disabled:opacity-40"
+                className="absolute end-3 top-3 min-h-11 border border-[#141413]/15 bg-[#F5F1EA]/90 px-3 py-2 text-[9px] font-semibold uppercase tracking-[0.15em] transition hover:bg-white disabled:opacity-40"
               >
                 {t('Zoom image')}
               </button>
@@ -296,7 +296,7 @@ export default function ProductDetailsView() {
                 {t(getProductBadge(product))}
               </span>
               {product.categoryName && (
-                <span className="text-[9px] uppercase tracking-[0.17em] text-[#77736C]">
+                <span className="text-[9px] uppercase tracking-[0.17em] text-[var(--zenith-ink-muted)]">
                   {productText(product, 'categoryName')}
                 </span>
               )}
@@ -306,19 +306,19 @@ export default function ProductDetailsView() {
               {productText(product, 'title')}
             </h1>
 
-            <div className="mt-4 flex flex-wrap items-center gap-2 text-[10px] text-[#6E6A63]">
+            <div className="mt-4 flex flex-wrap items-center gap-2 text-[10px] text-[var(--zenith-ink-muted)]">
               <span className="tracking-[0.12em] text-[#8B6D40]" aria-label={rating ? t('{{rating}} out of 5 stars', { rating }) : t('No ratings yet')}>
                 {Array.from({ length: 5 }, (_, index) => rating >= index + 1 ? '★' : '☆').join('')}
               </span>
               <span>{rating > 0 ? t(reviews === 1 ? '{{count}} review' : '{{count}} reviews', { count: `${rating.toFixed(1)} · ${reviews}` }) : t('New · No reviews yet')}</span>
-              {product.sku && <span className="border-l border-[#141413]/20 pl-2">{t('Ref.')} <bdi dir="ltr">{product.sku}</bdi></span>}
+              {product.sku && <span className="border-s border-[#141413]/20 ps-2">{t('Ref.')} <bdi dir="ltr">{product.sku}</bdi></span>}
             </div>
 
             <div className="mt-5 flex flex-wrap items-baseline gap-3">
               <bdi dir="ltr" className="text-xl font-semibold tabular-nums">{formatPrice(currentPrice)}</bdi>
               {isDiscounted && (
                 <>
-                  <bdi dir="ltr" className="text-sm text-[#817B72] line-through">{formatPrice(compareAtPrice)}</bdi>
+                  <bdi dir="ltr" className="text-sm text-[var(--zenith-ink-muted)] line-through">{formatPrice(compareAtPrice)}</bdi>
                   <span className="border border-[#141413]/15 px-2 py-1 text-[8px] font-semibold uppercase tracking-[0.14em]">
                     {t('Save {{percent}}%', { percent: discountPercent })}
                   </span>
@@ -326,7 +326,7 @@ export default function ProductDetailsView() {
               )}
             </div>
 
-            <p className="mt-4 max-w-xl text-sm leading-6 text-[#6E6A63]">
+            <p className="mt-4 max-w-xl text-sm leading-6 text-[var(--zenith-ink-muted)]">
               {language === 'ar'
                 ? product.descriptionAr || product.translations?.ar?.description
                   ? product.descriptionAr || product.translations?.ar?.description
@@ -337,7 +337,7 @@ export default function ProductDetailsView() {
             <div className="mt-6 border-t border-[#141413]/10 pt-5">
               <div className="flex items-center justify-between gap-3">
                 <span className="text-[9px] font-semibold uppercase tracking-[0.17em]">{t('Color')}</span>
-                <span className="text-[10px] text-[#6E6A63]">{activeColor ? colorName(activeColor) : t('As shown')}</span>
+                <span className="text-[10px] text-[var(--zenith-ink-muted)]">{activeColor ? colorName(activeColor) : t('As shown')}</span>
               </div>
               <div className="mt-3 flex flex-wrap gap-3">
                 {colors.map((color) => (
@@ -365,7 +365,7 @@ export default function ProductDetailsView() {
                 <button
                   type="button"
                   onClick={() => setSizeGuideOpen(true)}
-                  className="inline-flex min-h-11 items-center px-3 text-[9px] uppercase tracking-[0.13em] text-[#6E6A63] underline underline-offset-4 transition hover:text-[#141413]"
+                  className="inline-flex min-h-11 items-center px-3 text-[9px] uppercase tracking-[0.13em] text-[var(--zenith-ink-muted)] underline underline-offset-4 transition hover:text-[#141413]"
                 >
                   {t('Size Guide')}
                 </button>
@@ -389,13 +389,13 @@ export default function ProductDetailsView() {
                       } disabled:cursor-not-allowed disabled:opacity-30`}
                     >
                       <bdi dir="ltr" className={unavailable ? 'line-through' : ''}>{size}</bdi>
-                      {unavailable && <span className="stock-label mt-0.5 whitespace-nowrap text-[7px] font-medium text-[#6E6A63]">{t('Sold out')}</span>}
+                      {unavailable && <span className="stock-label mt-0.5 whitespace-nowrap text-[7px] font-medium text-[var(--zenith-ink-muted)]">{t('Sold out')}</span>}
                     </button>
                   );
                 })}
               </div>
               {hasSizeStock && (
-                <p className="mt-2 text-[9px] text-[#77736C]">
+                <p className="mt-2 text-[9px] text-[var(--zenith-ink-muted)]">
                   {selectedSizeInStock
                     ? t('{{count}} available in {{size}}', { count: stockForSize(selectedSize), size: selectedSize })
                     : t('{{size}} is currently unavailable', { size: selectedSize })}
@@ -427,7 +427,7 @@ export default function ProductDetailsView() {
               </button>
             </div>
             {allSizesOutOfStock && (
-              <p role="status" className="mt-2 text-center text-xs font-medium text-[#6E6A63]">
+              <p role="status" className="mt-2 text-center text-xs font-medium text-[var(--zenith-ink-muted)]">
                 {t('All sizes are currently out of stock')}
               </p>
             )}
@@ -474,7 +474,7 @@ export default function ProductDetailsView() {
 
           <div role="tabpanel" aria-labelledby={`product-tab-${activeTab.replaceAll(' ', '-').toLowerCase()}`} className="grid gap-8 py-8 sm:grid-cols-2 sm:py-10 lg:gap-16">
             <div>
-              <p className="text-[8px] uppercase tracking-[0.22em] text-[#8A847A]">{t(activeTab)}</p>
+              <p className="text-[8px] uppercase tracking-[0.22em] text-[var(--zenith-ink-muted)]">{t(activeTab)}</p>
               <h2 className="atelier-serif mt-2 text-3xl">
                 {activeTab === 'Details' && t('Made to be lived in.')}
                 {activeTab === 'Materials' && t('The fabric story.')}
@@ -484,7 +484,7 @@ export default function ProductDetailsView() {
 
               {activeTab === 'Details' && (
                 <>
-                  <p className="mt-3 text-sm leading-6 text-[#6E6A63]">
+                  <p className="mt-3 text-sm leading-6 text-[var(--zenith-ink-muted)]">
                     {language === 'ar'
                       ? product.descriptionAr || product.translations?.ar?.description || t('A considered piece from the ZENITH collection.')
                       : product.description || t('A considered piece from the ZENITH collection.')}
@@ -493,7 +493,7 @@ export default function ProductDetailsView() {
                     {features.map((feature) => <li key={feature} className="py-3 text-xs text-[#4F4B44]">{feature}</li>)}
                     {detailPoints.map(([label, value]) => (
                       <li key={label} className="flex justify-between gap-4 py-3 text-xs">
-                        <span className="text-[#77736C]">{t(label)}</span><span className="text-right font-medium">{label === 'Reference' && value !== '—' ? <bdi dir="ltr">{value}</bdi> : value}</span>
+                        <span className="text-[var(--zenith-ink-muted)]">{t(label)}</span><span className="text-end font-medium">{label === 'Reference' && value !== '—' ? <bdi dir="ltr">{value}</bdi> : value}</span>
                       </li>
                     ))}
                   </ul>
@@ -502,18 +502,18 @@ export default function ProductDetailsView() {
 
               {activeTab === 'Materials' && (
                 materials.length > 0 ? (
-                  <ul className="mt-4 space-y-3 text-sm leading-6 text-[#6E6A63]">
+                  <ul className="mt-4 space-y-3 text-sm leading-6 text-[var(--zenith-ink-muted)]">
                     {materials.map((material) => <li key={material} className="border-b border-[#141413]/10 pb-3">{material}</li>)}
                   </ul>
                 ) : (
-                  <p className="mt-3 text-sm leading-6 text-[#6E6A63]">
+                  <p className="mt-3 text-sm leading-6 text-[var(--zenith-ink-muted)]">
                     {t('Material details have not been added to this product record yet. Contact the studio if you need fabric information before ordering.')}
                   </p>
                 )
               )}
 
               {activeTab === 'Size & Fit' && (
-                <div className="mt-3 text-sm leading-6 text-[#6E6A63]">
+                <div className="mt-3 text-sm leading-6 text-[var(--zenith-ink-muted)]">
                   <p>{language === 'ar' && !product.fit ? t('Select your size above. Availability is shown for each size using current stock.') : product.fit || t('Select your size above. Availability is shown for each size using current stock.')}</p>
                   <button type="button" onClick={() => setSizeGuideOpen(true)} className="mt-4 text-[9px] font-semibold uppercase tracking-[0.15em] text-[#141413] underline underline-offset-4">
                     {t('Open Size Guide')}
@@ -522,7 +522,7 @@ export default function ProductDetailsView() {
               )}
 
               {activeTab === 'Shipping & Returns' && (
-                <p className="mt-3 text-sm leading-6 text-[#6E6A63]">
+                <p className="mt-3 text-sm leading-6 text-[var(--zenith-ink-muted)]">
                   {t('Shipping cost and complimentary-shipping eligibility are confirmed at checkout for your delivery zone. For return or exchange questions, contact ZENITH before placing your order.')}
                 </p>
               )}
@@ -540,9 +540,9 @@ export default function ProductDetailsView() {
                   className="absolute inset-0 h-full w-full object-cover"
                 />
               ) : (
-                <div className="flex min-h-64 items-center justify-center text-[9px] uppercase tracking-[0.15em] text-[#77736C]">{t('ZENITH')}</div>
+                <div className="flex min-h-64 items-center justify-center text-[9px] uppercase tracking-[0.15em] text-[var(--zenith-ink-muted)]">{t('ZENITH')}</div>
               )}
-              <span className="absolute bottom-3 left-3 bg-[#F5F1EA]/90 px-3 py-2 text-[8px] uppercase tracking-[0.16em]">{t('A closer look')}</span>
+              <span className="absolute bottom-3 start-3 bg-[#F5F1EA]/90 px-3 py-2 text-[8px] uppercase tracking-[0.16em]">{t('A closer look')}</span>
             </div>
           </div>
         </section>
@@ -551,10 +551,10 @@ export default function ProductDetailsView() {
           <section className="border-t border-[#141413]/15 pt-8 sm:pt-10">
             <div className="mb-6 flex items-end justify-between gap-4">
               <div>
-                <p className="text-[8px] uppercase tracking-[0.22em] text-[#8A847A]">{t('Continue exploring')}</p>
+                <p className="text-[8px] uppercase tracking-[0.22em] text-[var(--zenith-ink-muted)]">{t('Continue exploring')}</p>
                 <h2 className="atelier-serif mt-1 text-3xl sm:text-4xl">{t('You May Also Like')}</h2>
               </div>
-              <span className="hidden text-[9px] uppercase tracking-[0.16em] text-[#77736C] sm:block">{t('Selected for you')}</span>
+              <span className="hidden text-[9px] uppercase tracking-[0.16em] text-[var(--zenith-ink-muted)] sm:block">{t('Selected for you')}</span>
             </div>
             <div className="grid grid-cols-2 gap-3 sm:grid-cols-4 sm:gap-5">
               {relatedProducts.map((related) => (
@@ -562,7 +562,7 @@ export default function ProductDetailsView() {
                   key={related.id || related.slug}
                   type="button"
                   onClick={() => openProductDetails(related)}
-                  className="group min-w-0 text-left"
+                  className="group min-w-0 text-start"
                 >
                   <div className="aspect-[4/5] overflow-hidden bg-[#EDE7DC]">
                     <img
@@ -575,7 +575,7 @@ export default function ProductDetailsView() {
                       className="h-full w-full object-cover transition duration-500 group-hover:scale-[1.04]"
                     />
                   </div>
-                  <p className="mt-3 line-clamp-1 text-[8px] uppercase tracking-[0.15em] text-[#77736C]">{productText(related, 'categoryName')}</p>
+                  <p className="mt-3 line-clamp-1 text-[8px] uppercase tracking-[0.15em] text-[var(--zenith-ink-muted)]">{productText(related, 'categoryName')}</p>
                   <span className="mt-1 block line-clamp-2 font-serif text-base leading-tight sm:text-lg">{productText(related, 'title')}</span>
                   <bdi dir="ltr" className="mt-1 block text-xs font-semibold">{formatPrice(related.price)}</bdi>
                 </button>
@@ -595,12 +595,12 @@ export default function ProductDetailsView() {
           <section role="dialog" aria-modal="true" aria-labelledby="size-guide-title" className="w-full max-w-md border border-[#141413]/15 bg-[#F5F1EA] p-5 shadow-2xl sm:p-7">
             <div className="flex items-start justify-between gap-4 border-b border-[#141413]/10 pb-4">
               <div>
-                <p className="text-[8px] uppercase tracking-[0.2em] text-[#77736C]">{t('ZENITH')}</p>
+                <p className="text-[8px] uppercase tracking-[0.2em] text-[var(--zenith-ink-muted)]">{t('ZENITH')}</p>
                 <h2 id="size-guide-title" className="atelier-serif text-3xl">{t('Size Guide')}</h2>
               </div>
-              <button type="button" onClick={() => setSizeGuideOpen(false)} aria-label={t('Close size guide')} className="flex h-9 w-9 items-center justify-center border border-[#141413]/20 text-lg">×</button>
+              <button type="button" onClick={() => setSizeGuideOpen(false)} aria-label={t('Close size guide')} className="flex h-11 w-11 items-center justify-center border border-[#141413]/20 text-lg">×</button>
             </div>
-            <p className="mt-4 text-xs leading-5 text-[#6E6A63]">
+            <p className="mt-4 text-xs leading-5 text-[var(--zenith-ink-muted)]">
               {t('Select the size you usually wear. Stock availability for this piece is shown beside each size on the product page.')}
             </p>
             <div className="mt-5 grid grid-cols-3 gap-2 sm:grid-cols-6">
@@ -610,19 +610,19 @@ export default function ProductDetailsView() {
                 return (
                   <div key={size} className={`border p-2 text-center ${unavailable ? 'border-[#141413]/5 opacity-40' : 'border-[#141413]/15'}`}>
                     <p className="text-[10px] font-semibold"><bdi dir="ltr">{size}</bdi></p>
-                    <p className="mt-1 text-[8px] text-[#77736C]">{hasSizeStock ? (unavailable ? t('Sold out') : t('{{count}} left', { count: stock })) : '—'}</p>
+                    <p className="mt-1 text-[8px] text-[var(--zenith-ink-muted)]">{hasSizeStock ? (unavailable ? t('Sold out') : t('{{count}} left', { count: stock })) : '—'}</p>
                   </div>
                 );
               })}
             </div>
-            <p className="mt-4 text-[9px] leading-4 text-[#8A847A]">{t('Exact garment measurements are not available for this product.')}</p>
+            <p className="mt-4 text-[9px] leading-4 text-[var(--zenith-ink-muted)]">{t('Exact garment measurements are not available for this product.')}</p>
           </section>
         </div>
       )}
 
       {zoomOpen && activeImage && (
         <div className="fixed inset-0 z-[100] flex items-center justify-center bg-[#141413]/95 p-4" onClick={() => setZoomOpen(false)}>
-          <button type="button" onClick={() => setZoomOpen(false)} aria-label={t('Close image zoom')} className="absolute right-4 top-4 z-10 flex h-10 w-10 items-center justify-center border border-white/30 text-xl text-white">×</button>
+          <button type="button" onClick={() => setZoomOpen(false)} aria-label={t('Close image zoom')} className="absolute end-4 top-4 z-10 flex h-11 w-11 items-center justify-center border border-white/30 text-xl text-white">×</button>
           <img src={activeImage} alt={productText(product, 'title')} loading="eager" decoding="async" width="800" height="1000" className="max-h-full max-w-full object-contain" />
         </div>
       )}

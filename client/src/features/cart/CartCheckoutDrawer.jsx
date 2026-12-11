@@ -368,7 +368,7 @@ export const CartCheckoutDrawer = ({ isOpen, initialStep = 'bag', onClose }) => 
               onClick={() => setStep('cart')}
               className="inline-flex items-center gap-2 text-sm font-medium text-[#141413]/80 transition hover:text-[#141413]"
             >
-              <ArrowRight className="h-4 w-4 rotate-180" />
+              <ArrowRight className="rtl-mirror h-4 w-4 rotate-180" />
               {t('Back to Cart')}
             </button>
             <h2 className="font-serif text-2xl sm:text-3xl">{t('Secure Checkout')}</h2>
@@ -704,13 +704,13 @@ export const CartCheckoutDrawer = ({ isOpen, initialStep = 'bag', onClose }) => 
           <div className="space-y-4 border-t border-[#141413]/10 bg-white px-6 py-5">
             <form onSubmit={handleApplyCoupon} className="flex gap-2">
               <div className="relative flex-1">
-                <Tag className="pointer-events-none absolute top-1/2 left-3 h-4 w-4 -translate-y-1/2 text-[#141413]/40" />
+                <Tag className="pointer-events-none absolute start-3 top-1/2 h-4 w-4 -translate-y-1/2 text-[#141413]/40" />
                 <input
                   type="text"
                   value={couponCode}
                   onChange={(e) => setCouponCode(e.target.value)}
                   placeholder={t('Coupon code')}
-                  className="w-full rounded-xl border border-[#141413]/20 bg-[#FAF8F5] py-2 pr-3 pl-9 text-sm outline-none focus:border-[#141413]"
+                  className="w-full rounded-xl border border-[#141413]/20 bg-[#FAF8F5] py-2 pe-3 ps-9 text-sm outline-none focus:border-[#141413]"
                 />
               </div>
               <button

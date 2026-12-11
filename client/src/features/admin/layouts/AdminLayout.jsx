@@ -35,7 +35,7 @@ export default function AdminLayout({
       {drawerOpen ? (
         <button type="button" aria-label={t('Close navigation menu')} onClick={() => setDrawerOpen(false)} className="fixed inset-0 z-40 bg-black/60 md:hidden" />
       ) : null}
-      <div className={`admin-mobile-drawer fixed inset-y-0 z-50 border-slate-800/80 transition-transform duration-200 md:sticky md:top-0 md:z-30 md:translate-x-0 ${language === 'ar' ? 'right-0' : 'left-0'} ${drawerOpen ? "translate-x-0" : language === 'ar' ? "translate-x-full" : "-translate-x-full"}`}>
+      <div className={`admin-mobile-drawer fixed inset-y-0 start-0 z-50 border-slate-800/80 transition-transform duration-200 md:sticky md:top-0 md:z-30 md:translate-x-0 ${drawerOpen ? "translate-x-0" : language === 'ar' ? "translate-x-full" : "-translate-x-full"}`}>
         <AdminSidebar activeTab={activeTab} onSelectTab={selectTab} onLogout={onLogout} onClose={() => setDrawerOpen(false)} />
       </div>
       <div className="flex min-h-screen min-w-0 flex-1 flex-col bg-[#0B1120]">

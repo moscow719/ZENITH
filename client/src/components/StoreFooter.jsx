@@ -181,7 +181,7 @@ export const StoreFooter = () => {
           </div>
         </div>
 
-        <div className="mt-10 flex flex-col items-center justify-between gap-4 border-t border-[#141413]/12 pt-6 text-xs text-[#6E6A63] sm:flex-row">
+        <div className="mt-10 flex flex-col items-center justify-between gap-4 border-t border-[#141413]/12 pt-6 text-xs text-[var(--zenith-ink-muted)] sm:flex-row">
           <p className="uppercase tracking-[0.18em] text-[#141413]">{t('ZENITH')}</p>
           <p>{t('Structured heavyweight apparel made for everyday wear.')}</p>
         </div>

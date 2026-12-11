@@ -1722,7 +1722,7 @@ export const LegacyRack3DSection = ({ onReady }) => {
                       <bdi dir="ltr">{activePiece.code}</bdi>
                     </span>
                     <h2 className="atelier-serif mt-0.5 line-clamp-1 text-lg font-bold leading-tight text-[#141413] sm:text-2xl">
-                      {productText(activeProduct, 'title') || t('Atelier Garment')}
+                      {productText(activeProduct, 'title') || t('ZENITH Garment')}
                     </h2>
                     <button
                       type="button"
@@ -1740,7 +1740,7 @@ export const LegacyRack3DSection = ({ onReady }) => {
                   type="button"
                   onClick={() => setDetailsExpanded((expanded) => !expanded)}
                   aria-expanded={detailsExpanded}
-                  className="mt-1 flex min-h-11 w-full items-center justify-between text-left text-[10px] font-semibold uppercase tracking-[0.15em] text-[#4E4B45]"
+                  className="mt-1 flex min-h-11 w-full items-center justify-between text-start text-[10px] font-semibold uppercase tracking-[0.15em] text-[#4E4B45]"
                 >
                   <span>{detailsExpanded ? t('Hide details') : t('View details / Select size')}</span>
                   <span aria-hidden="true" className={`text-base transition-transform duration-300 ${detailsExpanded ? 'rotate-180' : ''}`}>⌄</span>
@@ -1885,7 +1885,7 @@ export const LegacyRack3DSection = ({ onReady }) => {
               </button>
             </div>
             <div className="mt-4 overflow-x-auto rounded-2xl border border-[#141413]/10">
-              <table className="w-full min-w-[320px] text-left text-xs">
+              <table className="w-full min-w-[320px] text-start text-xs">
                 <thead className="bg-[#EDE7DC] text-[10px] uppercase tracking-wider">
                   <tr>
                     <th className="px-3 py-2.5">{t('Size')}</th>

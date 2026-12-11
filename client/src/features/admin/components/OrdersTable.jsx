@@ -249,7 +249,7 @@ export default function OrdersTable({
         {error ? <p role="alert" className="rounded-lg border border-rose-500/30 bg-rose-500/10 px-3 py-2 text-sm text-rose-300">{error}</p> : null}
 
         <div className="overflow-x-auto rounded-xl border border-zinc-800 bg-zinc-900/60">
-          <table className="w-full min-w-[780px] text-left text-sm text-zinc-300">
+          <table className="w-full min-w-[780px] text-start text-sm text-zinc-300">
             <thead className="border-b border-zinc-800 bg-zinc-900 text-xs uppercase text-zinc-400">
               <tr>
                 <th scope="col" className="w-10 px-4 py-3">

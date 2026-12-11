@@ -16,6 +16,11 @@ import {
 const CatalogSection = lazy(() =>
   import('./features/catalog/CatalogSection').then((module) => ({ default: module.CatalogSection }))
 );
+const SeasonalShelfSection = lazy(() =>
+  import('./features/catalog/SeasonalShelfSection').then((module) => ({
+    default: module.SeasonalShelfSection,
+  }))
+);
 const CustomerReviewsSection = lazy(() =>
   import('./features/reviews/CustomerReviewsSection').then((module) => ({
     default: module.CustomerReviewsSection,
@@ -29,14 +34,14 @@ const OrderTrackingView = lazy(() => import('./features/orders/OrderTrackingView
 const AdminApp = lazy(() => import('./features/admin/AdminApp'));
 
 const StoreSectionFallback = ({ label, className }) => (
-  <section className={`flex items-center justify-center bg-[#F5F1EA] text-[#6E6A63] ${className}`}>
-    <span className="animate-pulse text-[10px] uppercase tracking-[0.24em]">{label}</span>
+  <section className={`flex items-center justify-center bg-[var(--zenith-bg)] text-[var(--zenith-ink-muted)] ${className}`}>
+    <span className="animate-pulse text-[11px] uppercase tracking-[0.22em]">{label}</span>
   </section>
 );
 
 const OverlayFallback = ({ label }) => (
-  <div className="fixed inset-0 z-[70] flex items-center justify-center bg-[#F5F1EA] text-[#141413]">
-    <span className="animate-pulse text-[10px] uppercase tracking-[0.24em]">{label}</span>
+  <div className="fixed inset-0 z-[70] flex items-center justify-center bg-[var(--zenith-bg)] text-[var(--zenith-ink)]">
+    <span className="animate-pulse text-[11px] uppercase tracking-[0.22em]">{label}</span>
   </div>
 );
 
@@ -112,61 +117,81 @@ const StorefrontContent = () => {
   } = useStore();
   const [bagOpen, setBagOpen] = useState(false);
   const [bagInitialStep, setBagInitialStep] = useState('bag');
+  const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
   const closeBag = useCallback(() => setBagOpen(false), []);
   useStorefrontMeta({ language, productDetails, orderTrackingSession, productText, formatPrice });
 
   const totalBagItems = cart.reduce((sum, item) => sum + item.quantity, 0);
 
   const openBag = (step = 'bag') => {
+    setMobileMenuOpen(false);
     setBagInitialStep(step);
     setBagOpen(true);
     dismissBagToast();
   };
 
   return (
-    <div className="flex min-h-screen min-w-0 max-w-full flex-col overflow-x-hidden bg-[#F5F1EA] text-[#141413]">
+    <div className="flex min-h-screen min-w-0 max-w-full flex-col overflow-x-clip bg-[var(--zenith-bg)] text-[var(--zenith-ink)]">
       <IntroSplash />
 
       <header className="rack-header pointer-events-none fixed inset-x-0 top-0 z-40">
-        <div className="mx-auto flex h-16 min-w-0 max-w-7xl items-center justify-between gap-1 px-3 sm:h-20 sm:gap-2 sm:px-6 lg:px-8">
-          <a
-            href="#catalog"
-            className="atelier-brand pointer-events-auto min-w-0 shrink rounded-full border border-[#141413]/10 bg-[#F5F1EA]/90 px-3.5 py-2 text-[13px] font-semibold italic tracking-[0.14em] text-[#141413] shadow-sm backdrop-blur-md sm:px-4 sm:text-base sm:tracking-[0.2em]"
-          >
-            <span className="block truncate">
-              <span className="atelier-brand__long">{t('ZENITH')}</span>
-              <span className="atelier-brand__short hidden">Z</span>
-            </span>
-          </a>
+        <div className="mx-auto flex h-16 min-w-0 max-w-7xl items-center justify-between gap-2 px-3 sm:h-20 sm:px-6 lg:px-8">
+          <div className="pointer-events-auto flex min-w-0 items-center gap-1.5">
+            <button
+              type="button"
+              onClick={() => setMobileMenuOpen((prev) => !prev)}
+              aria-expanded={mobileMenuOpen}
+              aria-label={t('Toggle navigation menu')}
+              className="flex h-11 w-11 shrink-0 items-center justify-center rounded-full border border-[var(--zenith-border)] bg-[var(--zenith-bg)]/95 text-[var(--zenith-ink)] shadow-sm backdrop-blur-md transition hover:bg-[var(--zenith-surface-elevated)] md:hidden"
+            >
+              <svg aria-hidden="true" className="h-5 w-5" fill="none" stroke="currentColor" strokeWidth="1.8" viewBox="0 0 24 24">
+                {mobileMenuOpen ? (
+                  <path strokeLinecap="round" strokeLinejoin="round" d="M6 18L18 6M6 6l12 12" />
+                ) : (
+                  <path strokeLinecap="round" strokeLinejoin="round" d="M4 7h16M4 12h16M4 17h16" />
+                )}
+              </svg>
+            </button>
+
+            <a
+              href="#catalog"
+              className="atelier-brand min-w-0 shrink rounded-full border border-[var(--zenith-border)] bg-[var(--zenith-bg)]/95 px-3.5 py-2 text-sm font-semibold italic tracking-[0.14em] text-[var(--zenith-ink)] shadow-sm backdrop-blur-md sm:px-4 sm:text-base sm:tracking-[0.2em]"
+            >
+              <span className="block truncate">
+                <span className="atelier-brand__long">{t('ZENITH')}</span>
+                <span className="atelier-brand__short hidden">Z</span>
+              </span>
+            </a>
+          </div>
 
           <nav
             aria-label={t('Main navigation')}
-            className="rack-navigation pointer-events-auto flex min-w-0 shrink items-center gap-0.5 rounded-full border border-[#141413]/10 bg-[#F5F1EA]/90 px-1 py-1 text-[9px] font-semibold tracking-wide text-[#141413]/80 shadow-sm backdrop-blur-md sm:gap-1.5 sm:px-3 sm:text-[11px] sm:tracking-wider"
+            className="rack-navigation pointer-events-auto hidden items-center gap-1 rounded-full border border-[var(--zenith-border)] bg-[var(--zenith-bg)]/95 px-2.5 py-1 text-xs font-semibold tracking-wider text-[var(--zenith-ink)]/85 shadow-sm backdrop-blur-md md:flex"
           >
             <a
               href="#catalog"
-              className="whitespace-nowrap rounded-full px-2 py-2 transition hover:bg-white hover:text-[#141413] sm:px-3.5"
+              className="inline-flex min-h-11 items-center whitespace-nowrap rounded-full px-3.5 transition hover:bg-[var(--zenith-surface-elevated)] hover:text-[var(--zenith-ink)]"
             >
               {t('Shop All')}
             </a>
             <a
               href="#catalog"
-              className="hidden rounded-full px-3.5 py-2 transition hover:bg-white hover:text-[#141413] md:inline-flex"
+              className="inline-flex min-h-11 items-center whitespace-nowrap rounded-full px-3.5 transition hover:bg-[var(--zenith-surface-elevated)] hover:text-[var(--zenith-ink)]"
             >
               {t('Lookbook')}
             </a>
             <a
               href="#about"
-              className="hidden rounded-full px-3.5 py-2 transition hover:bg-white hover:text-[#141413] md:inline-flex"
+              className="inline-flex min-h-11 items-center whitespace-nowrap rounded-full px-3.5 transition hover:bg-[var(--zenith-surface-elevated)] hover:text-[var(--zenith-ink)]"
             >
               {t('About')}
             </a>
           </nav>
 
-          <div className="pointer-events-auto flex shrink-0 items-center gap-1 sm:gap-2">
+          <div className="pointer-events-auto flex shrink-0 items-center gap-1.5 sm:gap-2">
             <button
               type="button"
-              className="track-order-control flex min-h-11 min-w-11 shrink-0 items-center justify-center gap-1 rounded-full border border-[#141413]/15 bg-[#F5F1EA]/90 px-2 py-2 text-[10px] font-semibold tracking-wide text-[#141413] shadow-sm backdrop-blur-md transition hover:bg-[#141413] hover:text-[#F5F1EA] sm:gap-2 sm:px-3.5 sm:text-xs"
+              className="track-order-control hidden min-h-11 shrink-0 items-center justify-center gap-2 rounded-full border border-[var(--zenith-border)] bg-[var(--zenith-bg)]/95 px-3.5 text-xs font-semibold tracking-wide text-[var(--zenith-ink)] shadow-sm backdrop-blur-md transition hover:bg-[var(--zenith-ink)] hover:text-[var(--zenith-bg)] md:inline-flex"
               title={t('Track Order')}
               aria-label={t('Track an order')}
               onClick={() => {
@@ -174,20 +199,21 @@ const StorefrontContent = () => {
                 openOrderTracking();
               }}
             >
-              <svg aria-hidden="true" className="h-4 w-4" fill="none" stroke="currentColor" strokeWidth="1.7" viewBox="0 0 24 24">
+              <svg aria-hidden="true" className="rtl-mirror h-4 w-4 shrink-0" fill="none" stroke="currentColor" strokeWidth="1.7" viewBox="0 0 24 24">
                 <path strokeLinecap="round" strokeLinejoin="round" d="M3 7h11v10H3zM14 10h4l3 3v4h-7zM7 19a2 2 0 1 0 0-4 2 2 0 0 0 0 4ZM18 19a2 2 0 1 0 0-4 2 2 0 0 0 0 4Z" />
               </svg>
-              <span className="hidden sm:inline">{t('Track Order')}</span>
+              <span>{t('Track Order')}</span>
             </button>
+
             <button
               type="button"
-              className="bag-control flex min-h-11 shrink-0 items-center gap-1.5 rounded-full border border-[#141413]/15 bg-[#F5F1EA]/90 px-2.5 py-2 text-[10px] font-semibold tracking-wide text-[#141413] shadow-sm backdrop-blur-md transition hover:bg-[#141413] hover:text-[#F5F1EA] sm:gap-2.5 sm:px-4 sm:text-xs"
+              className="bag-control flex min-h-11 shrink-0 items-center gap-1.5 rounded-full border border-[var(--zenith-border)] bg-[var(--zenith-bg)]/95 px-3 text-xs font-semibold tracking-wide text-[var(--zenith-ink)] shadow-sm backdrop-blur-md transition hover:bg-[var(--zenith-ink)] hover:text-[var(--zenith-bg)] sm:gap-2 sm:px-4"
               aria-label={t('Open bag, {{count}} items', { count: totalBagItems })}
               onClick={() => openBag('bag')}
             >
               <svg
                 aria-hidden="true"
-                className="h-4 w-4"
+                className="h-4 w-4 shrink-0"
                 fill="none"
                 stroke="currentColor"
                 strokeWidth="1.7"
@@ -200,19 +226,65 @@ const StorefrontContent = () => {
                 />
               </svg>
               <span className="bag-label">{t('Bag')}</span>
-              <span className="flex h-5 min-w-5 items-center justify-center rounded-full bg-[#141413] px-1 text-[10px] font-bold text-[#F5F1EA]">
+              <span className="flex h-5 min-w-5 items-center justify-center rounded-full bg-[var(--zenith-ink)] px-1 text-[11px] font-bold text-[var(--zenith-bg)]">
                 {totalBagItems}
               </span>
             </button>
+
             <LanguageSwitcher className="pointer-events-auto" />
           </div>
         </div>
+
+        {mobileMenuOpen && (
+          <div className="pointer-events-auto mx-auto max-w-7xl px-3 pt-1 md:hidden">
+            <div className="flex flex-col gap-1 rounded-2xl border border-[var(--zenith-border)] bg-[var(--zenith-bg)]/98 p-2 shadow-lg backdrop-blur-md">
+              <a
+                href="#catalog"
+                onClick={() => setMobileMenuOpen(false)}
+                className="flex min-h-11 items-center rounded-xl px-4 text-sm font-semibold text-[var(--zenith-ink)] transition hover:bg-[var(--zenith-surface)]"
+              >
+                {t('Shop All')}
+              </a>
+              <a
+                href="#catalog"
+                onClick={() => setMobileMenuOpen(false)}
+                className="flex min-h-11 items-center rounded-xl px-4 text-sm font-semibold text-[var(--zenith-ink)] transition hover:bg-[var(--zenith-surface)]"
+              >
+                {t('Lookbook')}
+              </a>
+              <a
+                href="#about"
+                onClick={() => setMobileMenuOpen(false)}
+                className="flex min-h-11 items-center rounded-xl px-4 text-sm font-semibold text-[var(--zenith-ink)] transition hover:bg-[var(--zenith-surface)]"
+              >
+                {t('About')}
+              </a>
+              <button
+                type="button"
+                onClick={() => {
+                  setMobileMenuOpen(false);
+                  dismissBagToast();
+                  openOrderTracking();
+                }}
+                className="flex min-h-11 w-full items-center gap-2.5 rounded-xl px-4 text-start text-sm font-semibold text-[var(--zenith-ink)] transition hover:bg-[var(--zenith-surface)]"
+              >
+                <svg aria-hidden="true" className="rtl-mirror h-4 w-4 shrink-0" fill="none" stroke="currentColor" strokeWidth="1.7" viewBox="0 0 24 24">
+                  <path strokeLinecap="round" strokeLinejoin="round" d="M3 7h11v10H3zM14 10h4l3 3v4h-7zM7 19a2 2 0 1 0 0-4 2 2 0 0 0 0 4ZM18 19a2 2 0 1 0 0-4 2 2 0 0 0 0 4Z" />
+                </svg>
+                <span>{t('Track Order')}</span>
+              </button>
+            </div>
+          </div>
+        )}
       </header>
 
-      <main className="flex-1">
+      <main className="flex-1 pt-16 sm:pt-20">
         <HeroSlideshow />
         <Suspense fallback={<StoreSectionFallback label={t('Loading the collection')} className="min-h-[35vh]" />}>
           <CatalogSection />
+        </Suspense>
+        <Suspense fallback={<StoreSectionFallback label={t('Loading the collection')} className="min-h-[28vh]" />}>
+          <SeasonalShelfSection />
         </Suspense>
         <div id="customer-reviews">
           <Suspense fallback={<StoreSectionFallback label={t('Loading reviews')} className="min-h-[28vh]" />}>
@@ -247,7 +319,7 @@ const StorefrontContent = () => {
         <div
           role="status"
           aria-live="polite"
-          className="fixed bottom-4 left-1/2 z-[70] w-[calc(100%-2rem)] max-w-md -translate-x-1/2 border border-[#141413]/15 bg-[#F5F1EA] p-3 text-[#141413] shadow-[0_20px_60px_rgba(20,20,19,0.22)] sm:bottom-6 sm:p-4"
+          className="fixed bottom-4 inset-x-4 z-[70] mx-auto max-w-md border border-[var(--zenith-border)] bg-[var(--zenith-bg)] p-3 text-[var(--zenith-ink)] shadow-[var(--shadow-lg)] sm:bottom-6 sm:p-4"
         >
           <div className="flex items-start gap-3">
             <img
@@ -257,18 +329,18 @@ const StorefrontContent = () => {
               decoding="async"
               width="64"
               height="80"
-              className="h-20 w-16 shrink-0 bg-[#E3DDD2] object-cover"
+              className="h-20 w-16 shrink-0 bg-[var(--zenith-surface)] object-cover"
             />
             <div className="min-w-0 flex-1">
-              <div className="flex items-start justify-between gap-3">
+              <div className="flex items-start justify-between gap-2">
                 <div>
-                  <p className="text-[9px] uppercase tracking-[0.2em] text-[#6E6A63]">
+                  <p className="text-[10px] uppercase tracking-[0.2em] text-[var(--zenith-ink-muted)]">
                     {t('Added to your bag')}
                   </p>
                   <p className="mt-1 line-clamp-1 font-serif text-lg leading-tight">
                     {productText(bagToast, 'title')}
                   </p>
-                  <p className="mt-1 text-[11px] text-[#6E6A63]">
+                  <p className="mt-1 text-xs text-[var(--zenith-ink-muted)]">
                     {t('Size')} <bdi dir="ltr">{bagToast.size}</bdi>
                     {bagToast.colorName ? ` · ${colorName(bagToast.colorName)}` : ''}
                     {bagToast.quantity > 1 ? ` · ${t('Qty')} ${bagToast.quantity}` : ''}
@@ -278,23 +350,23 @@ const StorefrontContent = () => {
                   type="button"
                   onClick={dismissBagToast}
                   aria-label={t('Dismiss added to bag notice')}
-                  className="flex h-7 w-7 shrink-0 items-center justify-center text-lg text-[#6E6A63] transition hover:text-[#141413]"
+                  className="flex h-11 w-11 shrink-0 items-center justify-center text-lg text-[var(--zenith-ink-muted)] transition hover:text-[var(--zenith-ink)]"
                 >
                   ×
                 </button>
               </div>
-              <div className="mt-3 flex gap-2">
+              <div className="mt-3 flex flex-wrap gap-2">
                 <button
                   type="button"
                   onClick={() => openBag('bag')}
-                  className="min-h-11 flex-1 border border-[#141413]/25 px-3 py-2 text-[9px] font-semibold uppercase tracking-[0.16em] transition hover:bg-[#EDE7DC]"
+                  className="min-h-11 min-w-24 flex-1 border border-[var(--zenith-border)] px-3 py-2 text-[11px] font-semibold uppercase tracking-[0.14em] transition hover:bg-[var(--zenith-surface)]"
                 >
                   {t('View Bag')}
                 </button>
                 <button
                   type="button"
                   onClick={() => openBag('checkout')}
-                  className="min-h-11 flex-1 bg-[#141413] px-3 py-2 text-[9px] font-semibold uppercase tracking-[0.16em] text-[#F5F1EA] transition hover:bg-[#343431]"
+                  className="min-h-11 min-w-24 flex-1 bg-[var(--zenith-ink)] px-3 py-2 text-[11px] font-semibold uppercase tracking-[0.14em] text-[var(--zenith-bg)] transition hover:opacity-90"
                 >
                   {t('Checkout')}
                 </button>
@@ -305,7 +377,7 @@ const StorefrontContent = () => {
       )}
 
       {toast && (
-        <div className="fixed bottom-5 left-1/2 z-[80] -translate-x-1/2 bg-[#141413] px-5 py-2.5 text-xs tracking-wider text-[#F5F1EA] shadow-lg">
+        <div className="fixed bottom-5 inset-x-4 z-[80] mx-auto w-fit max-w-sm bg-[var(--zenith-ink)] px-5 py-2.5 text-xs tracking-wider text-[var(--zenith-bg)] shadow-[var(--shadow-md)]">
           {t(toast.message)}
         </div>
       )}

@@ -36,7 +36,7 @@ function NavIcon({ name }) {
 export default function AdminSidebar({ activeTab, onSelectTab, onLogout, onClose }) {
   const { t } = useLanguage();
   return (
-    <aside className="flex h-full w-72 shrink-0 flex-col justify-between border-r border-slate-800/80 bg-[#070B14] p-4 md:min-h-screen md:w-64">
+    <aside className="flex h-full w-72 shrink-0 flex-col justify-between border-e border-slate-800/80 bg-[#070B14] p-4 md:min-h-screen md:w-64">
       <div>
         <div className="mb-6 flex items-center gap-3 px-2 py-1">
           <div className="flex h-9 w-9 shrink-0 items-center justify-center rounded-xl bg-blue-600 text-sm font-bold text-white shadow-sm shadow-blue-600/30">
@@ -50,7 +50,7 @@ export default function AdminSidebar({ activeTab, onSelectTab, onLogout, onClose
               {t('Admin Workspace')}
             </p>
           </div>
-          <button type="button" onClick={onClose} aria-label={t('Close navigation')} className="ml-auto rounded-lg p-2 text-slate-400 hover:bg-slate-800 md:hidden">
+          <button type="button" onClick={onClose} aria-label={t('Close navigation')} className="ms-auto rounded-lg p-2 text-slate-400 hover:bg-slate-800 md:hidden">
             <svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" className="h-5 w-5"><path d="m6 6 12 12M18 6 6 18" /></svg>
           </button>
         </div>
@@ -63,7 +63,7 @@ export default function AdminSidebar({ activeTab, onSelectTab, onLogout, onClose
                 key={item.id}
                 type="button"
                 onClick={() => onSelectTab(item.id)}
-                className={`flex w-full items-center gap-3 rounded-xl px-3.5 py-2.5 text-left text-sm font-medium transition ${
+                className={`flex w-full items-center gap-3 rounded-xl px-3.5 py-2.5 text-start text-sm font-medium transition ${
                   active
                     ? "bg-blue-600 text-white shadow-sm shadow-blue-600/25"
                     : "text-slate-400 hover:bg-[#111827] hover:text-slate-100"
@@ -81,7 +81,7 @@ export default function AdminSidebar({ activeTab, onSelectTab, onLogout, onClose
         <button
           type="button"
           onClick={onLogout}
-          className="w-full rounded-xl border border-slate-800 bg-[#111827] px-3.5 py-2.5 text-left text-sm font-medium text-rose-400 transition hover:border-rose-500/40 hover:bg-rose-950/30 hover:text-rose-300"
+          className="w-full rounded-xl border border-slate-800 bg-[#111827] px-3.5 py-2.5 text-start text-sm font-medium text-rose-400 transition hover:border-rose-500/40 hover:bg-rose-950/30 hover:text-rose-300"
         >
           {t('Logout')}
         </button>

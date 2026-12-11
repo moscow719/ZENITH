@@ -40,6 +40,15 @@ export const IntroSplash = () => {
     return () => window.clearTimeout(hideTimer);
   }, [leaving]);
 
+  useEffect(() => {
+    if (!visible) return undefined;
+    const prev = document.body.style.overflow;
+    document.body.style.overflow = 'hidden';
+    return () => {
+      document.body.style.overflow = prev;
+    };
+  }, [visible]);
+
   const handleSkip = () => {
     setLeaving(true);
     try {
@@ -57,7 +66,7 @@ export const IntroSplash = () => {
         position: 'fixed',
         inset: 0,
         zIndex: 9999,
-        background: '#141413',
+        background: leaving ? 'transparent' : '#141413',
         color: '#F5F1EA',
         fontFamily: "system-ui, -apple-system, 'Segoe UI', sans-serif",
         overflow: 'hidden',
@@ -105,10 +114,10 @@ export const IntroSplash = () => {
         .zenith-skip {
           position: absolute;
           top: 24px;
-          right: 28px;
+          inset-inline-end: 28px;
           background: none;
           border: 0;
-          color: #77736C;
+          color: #5C5852;
           font-size: 12px;
           letter-spacing: 0.14em;
           cursor: pointer;
@@ -120,7 +129,7 @@ export const IntroSplash = () => {
         }
         .zenith-progress {
           position: absolute;
-          left: 0;
+          inset-inline-start: 0;
           bottom: 0;
           height: 2px;
           width: 100%;
@@ -139,6 +148,9 @@ export const IntroSplash = () => {
         }
         .zenith-curtain.go {
           animation: zenithCurtainUp 0.9s cubic-bezier(0.7, 0, 0.2, 1) forwards;
+        }
+        html[dir='rtl'] .zenith-progress {
+          transform-origin: right;
         }
         .zenith-hidden {
           display: none !important;
@@ -201,8 +213,7 @@ export const IntroSplash = () => {
         <div
           style={{
             position: 'absolute',
-            left: 0,
-            right: 0,
+            insetInline: 0,
             top: '28%',
             textAlign: 'center',
             paddingInline: '16px',

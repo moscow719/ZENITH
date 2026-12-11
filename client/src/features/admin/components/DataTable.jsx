@@ -8,7 +8,7 @@ export default function DataTable({
 }) {
   return (
     <div className="overflow-x-auto rounded-xl border border-zinc-800 bg-zinc-900/60">
-      <table className="w-full text-left text-sm text-zinc-300">
+      <table className="w-full text-start text-sm text-zinc-300">
         <thead className="border-b border-zinc-800 bg-zinc-900 text-xs uppercase text-zinc-400">
           <tr>
             {columns.map((col) => (

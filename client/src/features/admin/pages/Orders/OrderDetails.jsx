@@ -29,7 +29,7 @@ export default function OrderDetails({ order, onBack }) {
         if (event.target === event.currentTarget) onBack?.();
       }}
     >
-      <section role="dialog" aria-modal="true" aria-labelledby="order-details-title" className="flex h-full w-full max-w-xl flex-col border-l border-zinc-800 bg-[#0B1120] shadow-2xl">
+      <section role="dialog" aria-modal="true" aria-labelledby="order-details-title" className="flex h-full w-full max-w-xl flex-col border-s border-zinc-800 bg-[#0B1120] shadow-2xl">
         <div className="flex items-center justify-between border-b border-zinc-800 px-5 py-4">
           <div className="min-w-0">
             <p className="text-xs text-zinc-400">Order details</p>
