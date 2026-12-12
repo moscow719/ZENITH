@@ -2,7 +2,7 @@ import React, { useCallback, useEffect, useState } from "react";
 import StatsCard from "../../components/StatsCard";
 import OrdersTable from "../../components/OrdersTable";
 import { adminApi } from "../../services/adminApi";
-import { useLanguage } from "../../../context/LanguageContext";
+import { useLanguage } from "../../../../context/LanguageContext";
 
 const EMPTY_STATS = {
   revenue: 0,
