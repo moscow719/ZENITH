@@ -473,6 +473,39 @@ const ARABIC_TRANSLATIONS = {
   'Shop Now': 'تسوّق الآن',
   'Heavyweight form. Quiet fabric.': 'أقمشة متينة، وتصميم هادئ.',
   Skip: 'تخطّي',
+  'Paid revenue': 'الإيرادات المدفوعة',
+  '{{amount}} pending payment': '{{amount}} بانتظار الدفع',
+  '{{count}} need action': '{{count}} بحاجة لإجراء',
+  'Active catalog items': 'عناصر الكتالوج النشطة',
+  'Low stock': 'مخزون منخفض',
+  'View inventory': 'عرض المخزون',
+  'Recent orders': 'أحدث الطلبات',
+  'No recent orders.': 'لا توجد طلبات حديثة.',
+  'Could not load dashboard data.': 'تعذّر تحميل بيانات لوحة التحكم.',
+  'All statuses': 'جميع الحالات',
+  Pending: 'قيد الانتظار',
+  Confirmed: 'مؤكد',
+  Processing: 'قيد التجهيز',
+  Shipped: 'تم الشحن',
+  Delivered: 'تم التوصيل',
+  Cancelled: 'ملغي',
+  'Search order or name': 'ابحث برقم الطلب أو الاسم',
+  'Mark selected as shipped': 'تحديد المحدد كمشحون',
+  Updating…: 'جارٍ التحديث…',
+  'Export CSV': 'تصدير CSV',
+  Order: 'الطلب',
+  Customer: 'العميل',
+  Date: 'التاريخ',
+  Total: 'الإجمالي',
+  Status: 'الحالة',
+  Update: 'تحديث',
+  Guest: 'عميل زائر',
+  'Shipping: {{city}}': 'الشحن: {{city}}',
+  'Name looks like a city': 'الاسم يشبه اسم مدينة',
+  'Date unavailable': 'التاريخ غير متاح',
+  'No orders found.': 'لا توجد طلبات.',
+  'Loading orders…': 'جارٍ تحميل الطلبات…',
+  'Could not update the order status.': 'تعذّر تحديث حالة الطلب.',
 };
 
 const COLOR_TRANSLATIONS = {
@@ -538,13 +571,14 @@ export function translate(text, language = 'en', values = {}) {
   );
 }
 
-export function formatPrice(amount) {
+export function formatPrice(amount, language = 'en') {
   const numericAmount = Number(amount) || 0;
   const formattedAmount = new Intl.NumberFormat('en-US', {
     minimumFractionDigits: 2,
     maximumFractionDigits: 2,
   }).format(numericAmount);
-  return `${formattedAmount} EGP`;
+  const currencyLabel = language === 'ar' ? 'ج.م' : 'EGP';
+  return `${formattedAmount} ${currencyLabel}`;
 }
 
 export function getLocalizedProductText(product, field, language = 'en') {

@@ -2,16 +2,20 @@ import React, { useMemo, useState } from "react";
 import StatusBadge from "./StatusBadge";
 import OrderDetails from "../pages/Orders/OrderDetails";
 import { adminApi } from "../services/adminApi";
+import { useLanguage } from "../../../context/LanguageContext";
 
-const STATUS_FILTERS = [
-  ["", "All statuses"],
-  ["pending", "Pending"],
-  ["shipped", "Shipped"],
-  ["delivered", "Delivered"],
-  ["cancelled", "Cancelled"],
-];
+const STATUS_FILTER_KEYS = ["", "pending", "shipped", "delivered", "cancelled"];
 const ORDER_STATUSES = ["pending", "confirmed", "processing", "shipped", "delivered", "cancelled"];
 const KNOWN_CITIES = ["cairo", "giza", "alexandria", "dakahlia", "sharqia"];
+
+const STATUS_SELECT_STYLES = {
+  pending: "border-amber-500/40 bg-amber-500/15 text-amber-200 focus:border-amber-400",
+  confirmed: "border-sky-500/40 bg-sky-500/15 text-sky-200 focus:border-sky-400",
+  processing: "border-indigo-500/40 bg-indigo-500/15 text-indigo-200 focus:border-indigo-400",
+  shipped: "border-blue-500/40 bg-blue-500/15 text-blue-200 focus:border-blue-400",
+  delivered: "border-emerald-500/40 bg-emerald-500/15 text-emerald-200 focus:border-emerald-400",
+  cancelled: "border-rose-500/40 bg-rose-500/15 text-rose-200 focus:border-rose-400",
+};
 
 function normalizeText(value) {
   return String(value || "")
@@ -30,14 +34,51 @@ function orderDate(order) {
   return Number.isNaN(date.getTime()) ? null : date;
 }
 
-function formatOrderDate(date) {
-  return date
-    ? new Intl.DateTimeFormat("en-GB", { day: "numeric", month: "short" }).format(date)
-    : "Date unavailable";
+function formatOrderDate(date, language = "en", fallbackText = "Date unavailable") {
+  if (!date) return fallbackText;
+  const locale = language === "ar" ? "ar-EG" : "en-GB";
+  return new Intl.DateTimeFormat(locale, { day: "numeric", month: "short" }).format(date);
 }
 
 function totalFor(order) {
-  return Number(order.totalAmount ?? order.total ?? 0);
+  const value = Number(order.totalAmount ?? order.total ?? 0);
+  return Number.isFinite(value) ? value : 0;
+}
+
+function resolveCustomerInfo(order, guestLabel = "Guest") {
+  const rawName = String(
+    order.customerName ||
+      order.customer?.fullName ||
+      order.customer?.name ||
+      order.shippingAddress?.fullName ||
+      order.shippingAddress?.name ||
+      ""
+  ).trim();
+
+  const email = String(
+    order.customerEmail ||
+      order.email ||
+      order.customer?.email ||
+      order.shippingAddress?.email ||
+      ""
+  ).trim();
+
+  const phone = String(
+    order.customerPhone ||
+      order.phone ||
+      order.customer?.phone ||
+      order.shippingAddress?.phone ||
+      ""
+  ).trim();
+
+  const primary = rawName || email || phone || guestLabel;
+  const secondaryContact = rawName ? email || phone : email && phone ? phone : "";
+
+  return {
+    primary,
+    secondaryContact,
+    hasExplicitName: Boolean(rawName),
+  };
 }
 
 function stopRowClick(event) {
@@ -49,8 +90,9 @@ export default function OrdersTable({
   onOrdersChange,
   onFilterChange,
   loading = false,
-  emptyText = "No orders found.",
+  emptyText,
 }) {
+  const { t, formatPrice, language } = useLanguage();
   const [search, setSearch] = useState("");
   const [statusFilter, setStatusFilter] = useState("");
   const [sort, setSort] = useState({ key: "date", direction: "desc" });
@@ -58,6 +100,19 @@ export default function OrdersTable({
   const [selectedOrder, setSelectedOrder] = useState(null);
   const [updating, setUpdating] = useState(false);
   const [error, setError] = useState("");
+
+  const statusLabel = (status) => {
+    if (!status) return t("All statuses");
+    const map = {
+      pending: t("Pending"),
+      confirmed: t("Confirmed"),
+      processing: t("Processing"),
+      shipped: t("Shipped"),
+      delivered: t("Delivered"),
+      cancelled: t("Cancelled"),
+    };
+    return map[status] || status;
+  };
 
   const orderedOrders = useMemo(() => {
     return [...orders].sort((a, b) => {
@@ -77,11 +132,12 @@ export default function OrdersTable({
 
   const visibleOrders = useMemo(() => {
     const query = normalizeText(search);
+    const guestLabel = t("Guest");
     return orderedOrders
       .filter((order) => {
-        const name = order.customerName || order.customer?.fullName || order.customer?.name || "";
+        const { primary, secondaryContact } = resolveCustomerInfo(order, guestLabel);
         const id = order.orderNumber || order._id || order.id || "";
-        const matchesSearch = !query || normalizeText(`${id} ${name}`).includes(query);
+        const matchesSearch = !query || normalizeText(`${id} ${primary} ${secondaryContact}`).includes(query);
         return matchesSearch && (!statusFilter || orderStatus(order) === statusFilter);
       })
       .sort((a, b) => {
@@ -89,7 +145,7 @@ export default function OrdersTable({
         const bValue = sort.key === "total" ? totalFor(b) : orderDate(b)?.getTime() || 0;
         return (aValue - bValue) * (sort.direction === "asc" ? 1 : -1);
       });
-  }, [orderedOrders, search, sort, statusFilter]);
+  }, [orderedOrders, search, sort, statusFilter, t]);
 
   const visibleIds = visibleOrders.map((order) => String(order._id || order.id || order.orderNumber));
   const allVisibleSelected = visibleIds.length > 0 && visibleIds.every((id) => selectedIds.includes(id));
@@ -119,7 +175,7 @@ export default function OrdersTable({
         )
       );
     } catch (requestError) {
-      setError(requestError.message || "Could not update the order status.");
+      setError(requestError.message || t("Could not update the order status."));
     } finally {
       setUpdating(false);
     }
@@ -165,11 +221,12 @@ export default function OrdersTable({
     const rows = selectedIds.length > 0
       ? visibleOrders.filter((order) => selectedIds.includes(String(order._id || order.id || order.orderNumber)))
       : visibleOrders;
+    const guestLabel = t("Guest");
     const fields = [
       ["Order", (order) => shortIds.get(String(order._id || order.id || order.orderNumber)) || ""],
       ["Raw order ID", (order) => order.orderNumber || order._id || order.id || ""],
       ["Date", (order) => orderDate(order)?.toISOString() || ""],
-      ["Customer", (order) => order.customerName || order.customer?.fullName || order.customer?.name || ""],
+      ["Customer", (order) => resolveCustomerInfo(order, guestLabel).primary],
       ["Shipping city", (order) => order.shippingAddress?.city || ""],
       ["Total", (order) => totalFor(order).toFixed(2)],
       ["Status", orderStatus],
@@ -197,12 +254,14 @@ export default function OrdersTable({
     }
   };
 
+  const resolvedEmptyText = emptyText || t("No orders found.");
+
   return (
     <>
       <div className="space-y-4">
         <div className="flex flex-col gap-3 lg:flex-row lg:items-center lg:justify-between">
           <div className="flex flex-col gap-2 sm:flex-row">
-            <label className="sr-only" htmlFor="order-search">Search order or name</label>
+            <label className="sr-only" htmlFor="order-search">{t("Search order or name")}</label>
             <input
               id="order-search"
               type="search"
@@ -212,8 +271,8 @@ export default function OrdersTable({
                 setSearch(value);
                 onFilterChange?.({ search: value, status: statusFilter });
               }}
-              placeholder="Search order or name"
-              className="w-full rounded-lg border border-zinc-700 bg-zinc-950 px-3 py-2 text-sm text-zinc-100 placeholder:text-zinc-500 focus:border-blue-500 focus:outline-none sm:w-64"
+              placeholder={t("Search order or name")}
+              className="w-full rounded-lg border border-zinc-700 bg-zinc-950 px-3 py-2 text-sm text-zinc-100 placeholder:text-zinc-400 focus:border-blue-500 focus:outline-none sm:w-64"
             />
             <label className="sr-only" htmlFor="order-status-filter">Filter by status</label>
             <select
@@ -226,7 +285,9 @@ export default function OrdersTable({
               }}
               className="rounded-lg border border-zinc-700 bg-zinc-950 px-3 py-2 text-sm text-zinc-100 focus:border-blue-500 focus:outline-none"
             >
-              {STATUS_FILTERS.map(([value, label]) => <option key={value} value={value}>{label}</option>)}
+              {STATUS_FILTER_KEYS.map((value) => (
+                <option key={value} value={value}>{statusLabel(value)}</option>
+              ))}
             </select>
           </div>
           <div className="flex flex-wrap items-center gap-2">
@@ -237,11 +298,11 @@ export default function OrdersTable({
                 disabled={updating}
                 className="rounded-lg bg-blue-600 px-3 py-2 text-sm font-medium text-white hover:bg-blue-500 disabled:opacity-50"
               >
-                {updating ? "Updating…" : "Mark selected as shipped"}
+                {updating ? t("Updating…") : t("Mark selected as shipped")}
               </button>
             ) : null}
             <button type="button" onClick={exportCsv} className="rounded-lg border border-zinc-700 px-3 py-2 text-sm font-medium text-zinc-200 hover:bg-zinc-800">
-              Export CSV
+              {t("Export CSV")}
             </button>
           </div>
         </div>
@@ -250,7 +311,7 @@ export default function OrdersTable({
 
         <div className="overflow-x-auto rounded-xl border border-zinc-800 bg-zinc-900/60">
           <table className="w-full min-w-[780px] text-start text-sm text-zinc-300">
-            <thead className="border-b border-zinc-800 bg-zinc-900 text-xs uppercase text-zinc-400">
+            <thead className="border-b border-zinc-800 bg-zinc-900 text-xs uppercase text-zinc-300">
               <tr>
                 <th scope="col" className="w-10 px-4 py-3">
                   <input
@@ -264,29 +325,39 @@ export default function OrdersTable({
                     )}
                   />
                 </th>
-                <th scope="col" className="px-4 py-3 font-semibold">Order</th>
-                <th scope="col" className="px-4 py-3 font-semibold">Customer</th>
+                <th scope="col" className="px-4 py-3 font-semibold">{t("Order")}</th>
+                <th scope="col" className="px-4 py-3 font-semibold">{t("Customer")}</th>
                 <th scope="col" className="px-4 py-3 font-semibold">
-                  <button type="button" onClick={() => toggleSort("date")} className="inline-flex items-center gap-1 hover:text-white">Date <span aria-hidden="true">{sort.key === "date" ? (sort.direction === "asc" ? "↑" : "↓") : "↕"}</span></button>
+                  <button type="button" onClick={() => toggleSort("date")} className="inline-flex items-center gap-1 hover:text-white">
+                    {t("Date")} <span aria-hidden="true">{sort.key === "date" ? (sort.direction === "asc" ? "↑" : "↓") : "↕"}</span>
+                  </button>
                 </th>
                 <th scope="col" className="px-4 py-3 font-semibold">
-                  <button type="button" onClick={() => toggleSort("total")} className="inline-flex items-center gap-1 hover:text-white">Total <span aria-hidden="true">{sort.key === "total" ? (sort.direction === "asc" ? "↑" : "↓") : "↕"}</span></button>
+                  <button type="button" onClick={() => toggleSort("total")} className="inline-flex items-center gap-1 hover:text-white">
+                    {t("Total")} <span aria-hidden="true">{sort.key === "total" ? (sort.direction === "asc" ? "↑" : "↓") : "↕"}</span>
+                  </button>
                 </th>
-                <th scope="col" className="px-4 py-3 font-semibold">Status</th>
-                <th scope="col" className="px-4 py-3 font-semibold">Update</th>
+                <th scope="col" className="px-4 py-3 font-semibold">{t("Status")}</th>
+                <th scope="col" className="px-4 py-3 font-semibold">{t("Update")}</th>
               </tr>
             </thead>
             <tbody className="divide-y divide-zinc-800/80">
               {visibleOrders.length === 0 ? (
-                <tr><td colSpan="7" className="px-4 py-8 text-center text-zinc-500">{loading ? "Loading orders…" : emptyText}</td></tr>
+                <tr><td colSpan="7" className="px-4 py-8 text-center text-zinc-400">{loading ? t("Loading orders…") : resolvedEmptyText}</td></tr>
               ) : visibleOrders.map((order) => {
                 const id = String(order._id || order.id || order.orderNumber);
                 const rawId = order.orderNumber || order._id || order.id || "";
-                const name = order.customerName || order.customer?.fullName || order.customer?.name || "Guest";
+                const customer = resolveCustomerInfo(order, t("Guest"));
                 const city = order.shippingAddress?.city || "";
-                const normalizedName = normalizeText(name);
-                const suspiciousName = Boolean(normalizedName && (KNOWN_CITIES.includes(normalizedName) || normalizedName === normalizeText(city)));
+                const normalizedName = normalizeText(customer.primary);
+                const suspiciousName = Boolean(
+                  customer.hasExplicitName &&
+                  normalizedName &&
+                  (KNOWN_CITIES.includes(normalizedName) || normalizedName === normalizeText(city))
+                );
                 const date = orderDate(order);
+                const currentStatus = orderStatus(order);
+                const selectStyle = STATUS_SELECT_STYLES[currentStatus] || "border-zinc-700 bg-zinc-950 text-zinc-200";
                 return (
                   <tr
                     key={id}
@@ -306,31 +377,42 @@ export default function OrdersTable({
                       <input type="checkbox" aria-label={`Select order ${shortIds.get(id) || ""}`} checked={selectedIds.includes(id)} onChange={() => toggleOrder(id)} />
                     </td>
                     <td className="px-4 py-3">
-                      <div className="font-semibold text-white">{shortIds.get(id) || "Order"}</div>
-                      <div className="mt-0.5 flex items-center gap-1 text-[11px] text-zinc-500">
-                        <span className="max-w-32 truncate" title={rawId}>{formatOrderDate(date)} · {rawId}</span>
-                        <button type="button" aria-label={`Copy full order ID ${rawId}`} title="Copy full order ID" onClick={(event) => copyOrderId(event, rawId)} onKeyDown={stopRowClick} className="shrink-0 rounded p-1 text-zinc-400 hover:bg-zinc-700 hover:text-white">
+                      <div className="font-semibold text-white">{shortIds.get(id) || t("Order")}</div>
+                      <div className="mt-0.5 flex items-center gap-1 text-xs text-zinc-400">
+                        <span className="max-w-32 truncate" title={rawId}>
+                          {formatOrderDate(date, language, t("Date unavailable"))} · {rawId}
+                        </span>
+                        <button type="button" aria-label={`Copy full order ID ${rawId}`} title="Copy full order ID" onClick={(event) => copyOrderId(event, rawId)} onKeyDown={stopRowClick} className="shrink-0 rounded p-1 text-zinc-300 hover:bg-zinc-700 hover:text-white">
                           <svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" className="h-3.5 w-3.5"><rect x="8" y="8" width="12" height="12" rx="2" /><path d="M16 8V5a1 1 0 0 0-1-1H5a1 1 0 0 0-1 1v10a1 1 0 0 0 1 1h3" /></svg>
                         </button>
                       </div>
                     </td>
                     <td className="px-4 py-3">
-                      <div dir="auto" className="font-medium text-zinc-100">{name}</div>
-                      {city ? <div className="mt-0.5 text-xs text-zinc-500">Shipping: {city}</div> : null}
-                      {suspiciousName ? <div className="mt-0.5 text-[11px] text-amber-300">Name looks like a city</div> : null}
+                      <div dir="auto" className="font-medium text-zinc-100">{customer.primary}</div>
+                      {customer.secondaryContact ? (
+                        <div dir="ltr" className="mt-0.5 text-xs text-zinc-300">{customer.secondaryContact}</div>
+                      ) : null}
+                      {city ? <div className="mt-0.5 text-xs text-zinc-400">{t("Shipping: {{city}}", { city: t(city) })}</div> : null}
+                      {suspiciousName ? <div className="mt-0.5 text-xs text-amber-300">{t("Name looks like a city")}</div> : null}
                     </td>
-                    <td className="px-4 py-3 text-zinc-400">{date ? formatOrderDate(date) : "—"}</td>
-                    <td className="px-4 py-3 font-medium text-zinc-100">${totalFor(order).toFixed(2)}</td>
-                    <td className="px-4 py-3"><StatusBadge status={orderStatus(order)} /></td>
+                    <td className="px-4 py-3 text-zinc-300">
+                      {date ? formatOrderDate(date, language, "—") : "—"}
+                    </td>
+                    <td className="px-4 py-3 font-medium text-zinc-100">{formatPrice(totalFor(order))}</td>
+                    <td className="px-4 py-3"><StatusBadge status={currentStatus} /></td>
                     <td className="px-4 py-3" onClick={stopRowClick} onKeyDown={stopRowClick}>
                       <select
                         aria-label={`Update status for ${shortIds.get(id) || "order"}`}
-                        value={orderStatus(order)}
+                        value={currentStatus}
                         disabled={updating}
                         onChange={(event) => changeOrderStatus(order, event.target.value)}
-                        className="max-w-32 rounded border border-zinc-700 bg-zinc-950 px-2 py-1.5 text-xs text-zinc-200 disabled:opacity-50"
+                        className={`max-w-32 rounded-md border px-2.5 py-1.5 text-xs font-medium capitalize transition-colors disabled:opacity-50 ${selectStyle}`}
                       >
-                        {ORDER_STATUSES.map((status) => <option key={status} value={status}>{status}</option>)}
+                        {ORDER_STATUSES.map((status) => (
+                          <option key={status} value={status} className="bg-zinc-900 text-zinc-100">
+                            {statusLabel(status)}
+                          </option>
+                        ))}
                       </select>
                     </td>
                   </tr>

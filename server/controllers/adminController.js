@@ -33,7 +33,12 @@ const ORDER_METRICS_PIPELINE = [
   },
 ];
 
-const roundCurrency = (value) => Math.round(Number(value || 0) * 100) / 100;
+const toCurrencyNumber = (value) => {
+  const number = Number(value);
+  return Number.isFinite(number) ? number : 0;
+};
+
+const roundCurrency = (value) => Math.round(toCurrencyNumber(value) * 100) / 100;
 
 const summarizeOrderMetrics = (statusGroups) => {
   const ordersByStatus = Object.fromEntries(ORDER_STATUSES.map((status) => [status, 0]));
@@ -43,11 +48,12 @@ const summarizeOrderMetrics = (statusGroups) => {
   let actionableOrdersCount = 0;
 
   for (const group of statusGroups) {
-    totalOrders += group.count;
-    totalRevenue += group.paidRevenue;
-    pendingRevenue += group.pendingRevenue;
-    if (Object.hasOwn(ordersByStatus, group._id)) ordersByStatus[group._id] = group.count;
-    if (ACTIONABLE_ORDER_STATUSES.includes(group._id)) actionableOrdersCount += group.count;
+    const count = toCurrencyNumber(group.count);
+    totalOrders += count;
+    totalRevenue += toCurrencyNumber(group.paidRevenue);
+    pendingRevenue += toCurrencyNumber(group.pendingRevenue);
+    if (Object.hasOwn(ordersByStatus, group._id)) ordersByStatus[group._id] = count;
+    if (ACTIONABLE_ORDER_STATUSES.includes(group._id)) actionableOrdersCount += count;
   }
 
   return {
