@@ -132,7 +132,7 @@ const StorefrontContent = () => {
         </div>
 
         <div className="mx-auto max-w-[1600px] px-4 pt-4 pb-3 sm:px-8">
-          <div className="grid grid-cols-3 items-center">
+          <div className="grid grid-cols-[auto_1fr_auto] items-center gap-3 sm:grid-cols-3 sm:gap-4">
             <div className="flex items-center justify-start">
               <button
                 type="button"
@@ -151,23 +151,23 @@ const StorefrontContent = () => {
               </button>
             </div>
 
-            <div className="flex items-center justify-center">
+            <div className="flex items-center justify-center px-2">
               <a
                 href="#catalog"
-                className="text-center text-lg font-semibold italic tracking-[0.28em] text-black transition hover:opacity-70 sm:text-xl"
+                className="text-center text-base font-semibold italic tracking-[0.24em] text-black transition hover:opacity-70 sm:text-xl sm:tracking-[0.28em]"
               >
                 {t('ZENITH')}
               </a>
             </div>
 
-            <div className="flex items-center justify-end gap-3 sm:gap-4">
+            <div className="flex items-center justify-end gap-2.5 sm:gap-4">
               <button
                 type="button"
-                className="flex items-center gap-1.5 text-[11px] font-medium uppercase tracking-[0.14em] text-black transition hover:opacity-60"
+                className="flex shrink-0 items-center gap-1 whitespace-nowrap text-[10px] font-medium uppercase tracking-[0.12em] text-black transition hover:opacity-60 sm:gap-1.5 sm:text-[11px] sm:tracking-[0.14em]"
                 aria-label={t('Open bag, {{count}} items', { count: totalBagItems })}
                 onClick={() => openBag('bag')}
               >
-                <span className="hidden sm:inline">{t('Bag')}</span>
+                <span>{t('Bag')}</span>
                 <span>({totalBagItems})</span>
               </button>
               <LanguageSwitcher />
