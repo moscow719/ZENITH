@@ -3,7 +3,6 @@ import { useStore } from '../../context/StoreContext';
 import { useLanguage } from '../../context/LanguageContext';
 
 const SIZE_OPTIONS = ['XS', 'S', 'M', 'L', 'XL', 'XXL'];
-const TABS = ['Details', 'Materials', 'Size & Fit', 'Shipping & Returns'];
 
 const COLOR_PALETTE = {
   oat: '#DDD4C3',
@@ -62,26 +61,6 @@ const formatList = (value) => {
   return [];
 };
 
-const getProductBadge = (product) => {
-  if (product.isNewArrival) return 'New Arrival';
-  if (product.createdAt) {
-    const createdAt = new Date(product.createdAt).getTime();
-    if (Number.isFinite(createdAt) && Date.now() - createdAt < 30 * 24 * 60 * 60 * 1000) {
-      return 'New Arrival';
-    }
-  }
-  return product.isFeatured ? 'Featured' : product.categoryName || 'ZENITH Essential';
-};
-
-const TrustMark = ({ title, children }) => (
-  <div className="flex items-center gap-2 border border-[#141413]/10 bg-white/45 px-2.5 py-3 sm:flex-col sm:gap-2 sm:px-3 sm:text-center">
-    <span className="flex h-7 w-7 shrink-0 items-center justify-center rounded-full bg-[#EDE7DC] text-[#44413B]">
-      {children}
-    </span>
-    <span className="text-[8px] font-semibold uppercase leading-3 tracking-[0.11em] sm:text-[9px]">{title}</span>
-  </div>
-);
-
 export default function ProductDetailsView() {
   const { language, t, formatPrice, productText, colorName } = useLanguage();
   const {
@@ -97,7 +76,7 @@ export default function ProductDetailsView() {
   const [selectedImage, setSelectedImage] = useState('');
   const [selectedSize, setSelectedSize] = useState('');
   const [selectedColorName, setSelectedColorName] = useState('');
-  const [activeTab, setActiveTab] = useState('Details');
+  const [openSection, setOpenSection] = useState('details');
   const [sizeGuideOpen, setSizeGuideOpen] = useState(false);
   const [zoomOpen, setZoomOpen] = useState(false);
 
@@ -134,11 +113,6 @@ export default function ProductDetailsView() {
   const compareAtPrice = Number(product?.compareAtPrice || 0);
   const currentPrice = Number(product?.price || 0);
   const isDiscounted = compareAtPrice > currentPrice;
-  const discountPercent = isDiscounted
-    ? Math.round(((compareAtPrice - currentPrice) / compareAtPrice) * 100)
-    : 0;
-  const rating = Number(product?.rating ?? product?.averageRating ?? 0);
-  const reviews = Array.isArray(product?.reviews) ? product.reviews.length : Number(product?.reviewCount || 0);
   const materials = formatList(product?.materials || product?.material);
   const features = formatList(product?.features);
   const sameCategory = products.filter(
@@ -147,14 +121,14 @@ export default function ProductDetailsView() {
   );
   const relatedProducts = [...sameCategory, ...products.filter(
     (item) => item.id !== productId && item.slug !== product?.slug && !sameCategory.includes(item)
-  )].slice(0, 4);
+  )].slice(0, 12);
 
   useEffect(() => {
     if (!product) return undefined;
 
     setSelectedImage(imageList[0] || '');
     setSelectedColorName(colors[0]?.name || '');
-    setActiveTab('Details');
+    setOpenSection('details');
     setSizeGuideOpen(false);
     setZoomOpen(false);
     window.scrollTo({ top: 0, behavior: 'instant' });
@@ -187,37 +161,46 @@ export default function ProductDetailsView() {
 
   if (!product) return null;
 
-  const activeImage = imageList.includes(selectedImage) ? selectedImage : imageList[0];
-  const availableCount = hasSizeStock
-    ? activeSizeEntries.reduce((sum, entry) => sum + Number(entry.stock || 0), 0)
-    : Number(product.totalStock || 0);
+  const activeIndex = Math.max(0, imageList.indexOf(selectedImage));
+  const activeImage = imageList[activeIndex] || imageList[0];
+
+  const handleNextImage = () => {
+    if (imageList.length < 2) return;
+    const nextIndex = (activeIndex + 1) % imageList.length;
+    setSelectedImage(imageList[nextIndex]);
+  };
 
   const handleAddToBag = () => {
     if (!selectedSizeInStock) return;
     addToCart(product, selectedSize, 1, activeColor);
   };
 
-  const detailPoints = [
-    ['Category', productText(product, 'categoryName') || t('ZENITH')],
-    ['Reference', product.sku || '—'],
-    ['Availability', availableCount > 0 ? t('{{count}} pieces across sizes', { count: availableCount }) : t('Check size availability')],
-  ];
-  if (product.fit) detailPoints.push(['Fit', product.fit]);
-  if (product.material || product.materials) detailPoints.push(['Material', materials.join(', ') || String(product.material || '')]);
+  const productDescription = language === 'ar'
+    ? product.descriptionAr || product.translations?.ar?.description || t('A considered ZENITH piece, designed to become part of your everyday rotation.')
+    : product.description || t('A considered ZENITH piece, designed to become part of your everyday rotation.');
 
   return (
-    <div className="fixed inset-0 z-50 overflow-y-auto bg-[#F5F1EA] text-[#141413]">
-      <header className="sticky top-0 z-30 border-b border-[#141413]/10 bg-[#F5F1EA]/95 backdrop-blur-md">
-        <div className="mx-auto flex min-w-0 max-w-7xl items-center justify-between gap-3 px-3 py-3 sm:gap-4 sm:px-7 lg:px-10">
-          <div className="min-w-0">
-            <p className="text-[8px] uppercase tracking-[0.24em] text-[var(--zenith-ink-muted)]">{t('ZENITH')}</p>
-            <p className="atelier-serif truncate text-lg sm:text-xl">{t('Product Details')}</p>
-          </div>
+    <div className="fixed inset-0 z-50 overflow-y-auto bg-[#E6E7E8] text-black">
+      {/* Top Minimal Header */}
+      <header className="sticky top-0 z-30 border-b border-black/10 bg-[#E6E7E8]/95 backdrop-blur-sm">
+        <div className="mx-auto flex max-w-[1440px] items-center justify-between px-4 py-3 sm:px-8">
+          <button
+            type="button"
+            onClick={closeProductDetails}
+            className="text-[10px] font-medium uppercase tracking-[0.2em] text-black/70 transition hover:text-black"
+          >
+            ← {t('Back to catalog')}
+          </button>
+
+          <span className="text-base font-semibold italic tracking-[0.26em] text-black">
+            {t('ZENITH')}
+          </span>
+
           <button
             type="button"
             onClick={closeProductDetails}
             aria-label={t('Close product details')}
-            className="flex h-10 w-10 shrink-0 items-center justify-center border border-[#141413]/20 text-xl transition hover:bg-[#141413] hover:text-[#F5F1EA]"
+            className="flex h-8 w-8 items-center justify-center border border-black/15 text-base text-black transition hover:border-black hover:bg-black hover:text-white"
           >
             ×
           </button>
@@ -225,177 +208,108 @@ export default function ProductDetailsView() {
       </header>
 
       {productDetailsLoading && (
-        <div className="border-b border-[#141413]/10 bg-[#EDE7DC] px-4 py-2 text-center text-[9px] uppercase tracking-[0.16em] text-[var(--zenith-ink-muted)]">
+        <div className="border-b border-black/10 bg-[#E6E7E8] px-4 py-1.5 text-center text-[9px] uppercase tracking-[0.18em] text-black/55">
           {t('Refreshing product details…')}
         </div>
       )}
 
-      <main className="mx-auto max-w-7xl px-4 pb-16 pt-5 sm:px-7 sm:pt-8 lg:px-10">
-        <section className="grid min-w-0 grid-cols-1 gap-7 lg:grid-cols-2 lg:gap-14">
-          <div className="grid min-w-0 grid-cols-[48px_minmax(0,1fr)] gap-2 sm:grid-cols-[76px_minmax(0,1fr)] sm:gap-4">
-            <div className="flex max-h-[680px] flex-col gap-2 overflow-y-auto">
-              {imageList.map((image, index) => (
-                <button
-                  key={`${image}-${index}`}
-                  type="button"
-                  onClick={() => setSelectedImage(image)}
-                  aria-label={t('Show product image {{number}}', { number: index + 1 })}
-                  aria-pressed={activeImage === image}
-                  className={`aspect-[4/5] w-full overflow-hidden border transition ${
-                    activeImage === image ? 'border-[#141413]' : 'border-[#141413]/10 opacity-65 hover:opacity-100'
-                  }`}
-                >
-                  <img
-                    src={image}
-                    alt=""
-                    loading={index === 0 ? 'eager' : 'lazy'}
-                    decoding="async"
-                    width="800"
-                    height="1000"
-                    className="h-full w-full object-cover"
-                  />
-                </button>
-              ))}
-            </div>
-
-            <div className="relative min-h-[360px] overflow-hidden bg-[#EDE7DC] sm:min-h-[520px] lg:min-h-[640px]">
-              {activeImage ? (
-                <img
-                  src={activeImage}
-                  alt={productText(product, 'title')}
-                  loading="eager"
-                  decoding="async"
-                  width="800"
-                  height="1000"
-                  className="h-full min-h-[360px] w-full object-cover object-center sm:min-h-[520px] lg:min-h-[640px]"
-                />
-              ) : (
-                <div className="flex min-h-[360px] items-center justify-center text-[10px] uppercase tracking-[0.18em] text-[var(--zenith-ink-muted)] sm:min-h-[520px]">
-                  {t('Product image unavailable')}
-                </div>
-              )}
-              {activeColor && (
-                <span className="absolute bottom-4 start-4 border border-white/50 bg-[#F5F1EA]/90 px-3 py-2 text-[9px] uppercase tracking-[0.15em] shadow-sm">
-                  {colorName(activeColor)}
-                </span>
-              )}
+      <main className="mx-auto max-w-[1440px] px-4 pt-8 pb-12 sm:px-8 lg:px-12">
+        {/* Main Editorial Split: Floating Details Card + Centered Product Image */}
+        <section className="grid grid-cols-1 items-center gap-8 lg:grid-cols-12 lg:gap-10">
+          {/* Left Floating Details Box */}
+          <div className="order-2 border border-black/15 bg-[#ECECED] p-5 sm:p-6 lg:order-1 lg:col-span-4">
+            <div className="flex items-start justify-between gap-2">
+              <h1 className="text-xs font-semibold uppercase tracking-[0.14em] text-black">
+                {productText(product, 'title')}
+              </h1>
               <button
                 type="button"
-                onClick={() => setZoomOpen(true)}
-                disabled={!activeImage}
-                className="absolute end-3 top-3 min-h-11 border border-[#141413]/15 bg-[#F5F1EA]/90 px-3 py-2 text-[9px] font-semibold uppercase tracking-[0.15em] transition hover:bg-white disabled:opacity-40"
+                onClick={() => toggleWishlist(product)}
+                aria-pressed={isWishlisted}
+                aria-label={t(isWishlisted ? 'Remove from wishlist' : 'Add to wishlist')}
+                className="text-sm text-black/75 transition hover:text-black"
               >
-                {t('Zoom image')}
+                {isWishlisted ? '♥' : '♡'}
               </button>
             </div>
-          </div>
 
-          <div className="flex flex-col justify-center py-1 lg:py-8">
-            <div className="flex flex-wrap items-center gap-2">
-              <span className="bg-[#141413] px-3 py-1.5 text-[8px] font-semibold uppercase tracking-[0.18em] text-[#F5F1EA]">
-                {t(getProductBadge(product))}
-              </span>
-              {product.categoryName && (
-                <span className="text-[9px] uppercase tracking-[0.17em] text-[var(--zenith-ink-muted)]">
-                  {productText(product, 'categoryName')}
-                </span>
-              )}
-            </div>
-
-            <h1 className="atelier-serif mt-4 text-4xl leading-[0.98] sm:text-5xl lg:text-6xl">
-              {productText(product, 'title')}
-            </h1>
-
-            <div className="mt-4 flex flex-wrap items-center gap-2 text-[10px] text-[var(--zenith-ink-muted)]">
-              <span className="tracking-[0.12em] text-[#8B6D40]" aria-label={rating ? t('{{rating}} out of 5 stars', { rating }) : t('No ratings yet')}>
-                {Array.from({ length: 5 }, (_, index) => rating >= index + 1 ? '★' : '☆').join('')}
-              </span>
-              <span>{rating > 0 ? t(reviews === 1 ? '{{count}} review' : '{{count}} reviews', { count: `${rating.toFixed(1)} · ${reviews}` }) : t('New · No reviews yet')}</span>
-              {product.sku && <span className="border-s border-[#141413]/20 ps-2">{t('Ref.')} <bdi dir="ltr">{product.sku}</bdi></span>}
-            </div>
-
-            <div className="mt-5 flex flex-wrap items-baseline gap-3">
-              <bdi dir="ltr" className="text-xl font-semibold tabular-nums">{formatPrice(currentPrice)}</bdi>
+            <div className="mt-2 flex items-baseline gap-2.5 text-[11px] font-medium text-black">
+              <bdi dir="ltr">{formatPrice(currentPrice)}</bdi>
               {isDiscounted && (
-                <>
-                  <bdi dir="ltr" className="text-sm text-[var(--zenith-ink-muted)] line-through">{formatPrice(compareAtPrice)}</bdi>
-                  <span className="border border-[#141413]/15 px-2 py-1 text-[8px] font-semibold uppercase tracking-[0.14em]">
-                    {t('Save {{percent}}%', { percent: discountPercent })}
-                  </span>
-                </>
+                <bdi dir="ltr" className="text-[10px] text-black/45 line-through">
+                  {formatPrice(compareAtPrice)}
+                </bdi>
               )}
             </div>
 
-            <p className="mt-4 max-w-xl text-sm leading-6 text-[var(--zenith-ink-muted)]">
-              {language === 'ar'
-                ? product.descriptionAr || product.translations?.ar?.description
-                  ? product.descriptionAr || product.translations?.ar?.description
-                  : t('A considered ZENITH piece, designed to become part of your everyday rotation.')
-                : product.description || t('A considered ZENITH piece, designed to become part of your everyday rotation.')}
-            </p>
-
-            <div className="mt-6 border-t border-[#141413]/10 pt-5">
-              <div className="flex items-center justify-between gap-3">
-                <span className="text-[9px] font-semibold uppercase tracking-[0.17em]">{t('Color')}</span>
-                <span className="text-[10px] text-[var(--zenith-ink-muted)]">{activeColor ? colorName(activeColor) : t('As shown')}</span>
+            {/* Color Swatches if multiple */}
+            {colors.length > 1 && (
+              <div className="mt-4 pt-3 border-t border-black/10">
+                <div className="flex items-center justify-between text-[9px] uppercase tracking-[0.15em] text-black/60">
+                  <span>{t('Color')}</span>
+                  <span>{activeColor ? colorName(activeColor) : ''}</span>
+                </div>
+                <div className="mt-2 flex flex-wrap gap-2">
+                  {colors.map((color) => (
+                    <button
+                      key={color.name}
+                      type="button"
+                      onClick={() => setSelectedColorName(color.name)}
+                      aria-label={t('Select {{color}}', { color: colorName(color) })}
+                      aria-pressed={selectedColorName === color.name}
+                      title={colorName(color)}
+                      className={`h-6 w-6 rounded-full transition ${
+                        selectedColorName === color.name
+                          ? 'ring-1 ring-black ring-offset-2 ring-offset-[#ECECED]'
+                          : 'border border-black/20 opacity-75 hover:opacity-100'
+                      }`}
+                      style={{ backgroundColor: color.hex }}
+                    />
+                  ))}
+                </div>
               </div>
-              <div className="mt-3 flex flex-wrap gap-3">
-                {colors.map((color) => (
-                  <button
-                    key={color.name}
-                    type="button"
-                    onClick={() => setSelectedColorName(color.name)}
-                    aria-label={t('Select {{color}}', { color: colorName(color) })}
-                    aria-pressed={selectedColorName === color.name}
-                    title={colorName(color)}
-                    className={`h-8 w-8 rounded-full transition ${
-                      selectedColorName === color.name
-                        ? 'ring-2 ring-[#F5F1EA] ring-offset-2 ring-offset-[#141413]'
-                        : 'border border-[#141413]/20 hover:scale-105'
-                    }`}
-                    style={{ backgroundColor: color.hex }}
-                  />
-                ))}
-              </div>
-            </div>
+            )}
 
-            <div className="mt-6 border-t border-[#141413]/10 pt-5">
-              <div className="flex items-center justify-between gap-3">
-                <span className="text-[9px] font-semibold uppercase tracking-[0.17em]">{t('Select size')}</span>
+            {/* Sizes Row + Size Guide */}
+            <div className="mt-5">
+              <div className="flex items-center justify-between text-[9px] uppercase tracking-[0.15em] text-black/65">
+                <span>{t('Size')}</span>
                 <button
                   type="button"
                   onClick={() => setSizeGuideOpen(true)}
-                  className="inline-flex min-h-11 items-center px-3 text-[9px] uppercase tracking-[0.13em] text-[var(--zenith-ink-muted)] underline underline-offset-4 transition hover:text-[#141413]"
+                  className="text-[9px] text-black/65 underline underline-offset-4 transition hover:text-black"
                 >
-                  {t('Size Guide')}
+                  {t('Size guide')}
                 </button>
               </div>
-              <div className="mt-3 grid grid-cols-3 gap-2 sm:grid-cols-6">
+
+              <div className="mt-2.5 flex flex-wrap gap-2">
                 {SIZE_OPTIONS.map((size) => {
                   const stock = stockForSize(size);
                   const unavailable = hasSizeStock && stock <= 0;
+                  const isSelected = selectedSize === size;
                   return (
                     <button
                       key={size}
                       type="button"
                       disabled={unavailable}
                       onClick={() => setSelectedSize(size)}
-                      aria-pressed={selectedSize === size}
+                      aria-pressed={isSelected}
                       aria-label={unavailable ? t('{{size}}, out of stock', { size }) : t('Select size {{size}}', { size })}
-                      className={`flex min-h-[54px] flex-col items-center justify-center border text-[10px] font-semibold transition ${
-                        selectedSize === size
-                          ? 'border-[#141413] bg-[#141413] text-[#F5F1EA]'
-                          : 'border-[#141413]/20 hover:border-[#141413]'
-                      } disabled:cursor-not-allowed disabled:opacity-30`}
+                      className={`flex h-8 w-8 items-center justify-center rounded-full border text-[10px] font-medium transition ${
+                        isSelected
+                          ? 'border-black bg-black text-white'
+                          : 'border-black/25 bg-transparent text-black hover:border-black'
+                      } disabled:cursor-not-allowed disabled:opacity-25`}
                     >
                       <bdi dir="ltr" className={unavailable ? 'line-through' : ''}>{size}</bdi>
-                      {unavailable && <span className="stock-label mt-0.5 whitespace-nowrap text-[7px] font-medium text-[var(--zenith-ink-muted)]">{t('Sold out')}</span>}
                     </button>
                   );
                 })}
               </div>
+
               {hasSizeStock && (
-                <p className="mt-2 text-[9px] text-[var(--zenith-ink-muted)]">
+                <p className="mt-2 text-[9px] text-black/55">
                   {selectedSizeInStock
                     ? t('{{count}} available in {{size}}', { count: stockForSize(selectedSize), size: selectedSize })
                     : t('{{size}} is currently unavailable', { size: selectedSize })}
@@ -403,181 +317,142 @@ export default function ProductDetailsView() {
               )}
             </div>
 
-            <div className="mt-6 flex flex-col gap-2 sm:flex-row">
+            {/* Add to Bag Button */}
+            <div className="mt-5">
               <button
                 type="button"
                 onClick={handleAddToBag}
                 disabled={!selectedSizeInStock}
-                className="min-h-14 w-full flex-1 bg-[#141413] px-4 text-[10px] font-semibold uppercase tracking-[0.14em] text-[#F5F1EA] transition hover:bg-[#343431] disabled:cursor-not-allowed disabled:opacity-40 sm:px-5 sm:tracking-[0.18em]"
+                className="h-9 w-full bg-[#B5B7BA] text-[10px] font-medium uppercase tracking-[0.18em] text-black transition hover:bg-black hover:text-white disabled:cursor-not-allowed disabled:opacity-40"
               >
                 {t('Add to Bag')}
               </button>
-              <button
-                type="button"
-                onClick={() => toggleWishlist(product)}
-                aria-pressed={isWishlisted}
-                aria-label={t(isWishlisted ? 'Remove from wishlist' : 'Add to wishlist')}
-                className={`flex min-h-14 w-full shrink-0 items-center justify-center border text-xl transition sm:w-14 ${
-                  isWishlisted
-                    ? 'border-[#141413] bg-[#141413] text-[#F5F1EA]'
-                    : 'border-[#141413]/20 hover:bg-[#EDE7DC]'
-                }`}
-              >
-                {isWishlisted ? '♥' : '♡'}
-              </button>
-            </div>
-            {allSizesOutOfStock && (
-              <p role="status" className="mt-2 text-center text-xs font-medium text-[var(--zenith-ink-muted)]">
-                {t('All sizes are currently out of stock')}
-              </p>
-            )}
-
-            <div className="mt-5 grid grid-cols-3 gap-2">
-              <TrustMark title={t('Shipping Info')}>
-                <svg viewBox="0 0 24 24" className="h-4 w-4" fill="none" stroke="currentColor" strokeWidth="1.5" aria-hidden="true">
-                  <path d="M3 7h11v10H3zM14 10h4l3 3v4h-7zM7 19a2 2 0 1 0 0-4 2 2 0 0 0 0 4ZM18 19a2 2 0 1 0 0-4 2 2 0 0 0 0 4Z" />
-                </svg>
-              </TrustMark>
-              <TrustMark title={t('Easy Returns')}>
-                <svg viewBox="0 0 24 24" className="h-4 w-4" fill="none" stroke="currentColor" strokeWidth="1.5" aria-hidden="true">
-                  <path d="M4 7v5h5M5 12a7 7 0 1 0 2-5" />
-                </svg>
-              </TrustMark>
-              <TrustMark title={t('Secure Payment')}>
-                <svg viewBox="0 0 24 24" className="h-4 w-4" fill="none" stroke="currentColor" strokeWidth="1.5" aria-hidden="true">
-                  <rect x="5" y="10" width="14" height="11" rx="1.5" />
-                  <path d="M8 10V7a4 4 0 0 1 8 0v3m-4 4v3" />
-                </svg>
-              </TrustMark>
-            </div>
-          </div>
-        </section>
-
-        <section className="mt-14 border-t border-[#141413]/15 pt-8 sm:mt-20 sm:pt-10">
-          <div className="flex gap-5 overflow-x-auto border-b border-[#141413]/15" role="tablist" aria-label={t('Product information')}>
-            {TABS.map((tab) => (
-              <button
-                key={tab}
-                id={`product-tab-${tab.replaceAll(' ', '-').toLowerCase()}`}
-                type="button"
-                role="tab"
-                aria-selected={activeTab === tab}
-                onClick={() => setActiveTab(tab)}
-                className={`shrink-0 border-b-2 px-1 pb-3 text-[9px] font-semibold uppercase tracking-[0.15em] transition sm:text-[10px] ${
-                  activeTab === tab ? 'border-[#141413] text-[#141413]' : 'border-transparent text-[#858076] hover:text-[#141413]'
-                }`}
-              >
-                {t(tab)}
-              </button>
-            ))}
-          </div>
-
-          <div role="tabpanel" aria-labelledby={`product-tab-${activeTab.replaceAll(' ', '-').toLowerCase()}`} className="grid gap-8 py-8 sm:grid-cols-2 sm:py-10 lg:gap-16">
-            <div>
-              <p className="text-[8px] uppercase tracking-[0.22em] text-[var(--zenith-ink-muted)]">{t(activeTab)}</p>
-              <h2 className="atelier-serif mt-2 text-3xl">
-                {activeTab === 'Details' && t('Made to be lived in.')}
-                {activeTab === 'Materials' && t('The fabric story.')}
-                {activeTab === 'Size & Fit' && t('Find your fit.')}
-                {activeTab === 'Shipping & Returns' && t('From our studio to you.')}
-              </h2>
-
-              {activeTab === 'Details' && (
-                <>
-                  <p className="mt-3 text-sm leading-6 text-[var(--zenith-ink-muted)]">
-                    {language === 'ar'
-                      ? product.descriptionAr || product.translations?.ar?.description || t('A considered piece from the ZENITH collection.')
-                      : product.description || t('A considered piece from the ZENITH collection.')}
-                  </p>
-                  <ul className="mt-5 divide-y divide-[#141413]/10 border-y border-[#141413]/10">
-                    {features.map((feature) => <li key={feature} className="py-3 text-xs text-[#4F4B44]">{feature}</li>)}
-                    {detailPoints.map(([label, value]) => (
-                      <li key={label} className="flex justify-between gap-4 py-3 text-xs">
-                        <span className="text-[var(--zenith-ink-muted)]">{t(label)}</span><span className="text-end font-medium">{label === 'Reference' && value !== '—' ? <bdi dir="ltr">{value}</bdi> : value}</span>
-                      </li>
-                    ))}
-                  </ul>
-                </>
-              )}
-
-              {activeTab === 'Materials' && (
-                materials.length > 0 ? (
-                  <ul className="mt-4 space-y-3 text-sm leading-6 text-[var(--zenith-ink-muted)]">
-                    {materials.map((material) => <li key={material} className="border-b border-[#141413]/10 pb-3">{material}</li>)}
-                  </ul>
-                ) : (
-                  <p className="mt-3 text-sm leading-6 text-[var(--zenith-ink-muted)]">
-                    {t('Material details have not been added to this product record yet. Contact the studio if you need fabric information before ordering.')}
-                  </p>
-                )
-              )}
-
-              {activeTab === 'Size & Fit' && (
-                <div className="mt-3 text-sm leading-6 text-[var(--zenith-ink-muted)]">
-                  <p>{language === 'ar' && !product.fit ? t('Select your size above. Availability is shown for each size using current stock.') : product.fit || t('Select your size above. Availability is shown for each size using current stock.')}</p>
-                  <button type="button" onClick={() => setSizeGuideOpen(true)} className="mt-4 text-[9px] font-semibold uppercase tracking-[0.15em] text-[#141413] underline underline-offset-4">
-                    {t('Open Size Guide')}
-                  </button>
-                </div>
-              )}
-
-              {activeTab === 'Shipping & Returns' && (
-                <p className="mt-3 text-sm leading-6 text-[var(--zenith-ink-muted)]">
-                  {t('Shipping cost and complimentary-shipping eligibility are confirmed at checkout for your delivery zone. For return or exchange questions, contact ZENITH before placing your order.')}
+              {allSizesOutOfStock && (
+                <p role="status" className="mt-2 text-center text-[10px] text-black/60">
+                  {t('All sizes are currently out of stock')}
                 </p>
               )}
             </div>
 
-            <div className="relative min-h-64 overflow-hidden bg-[#EDE7DC] sm:min-h-80">
-              {imageList[1] || imageList[0] ? (
+            {/* Quick Status Bullets */}
+            <ul className="mt-5 space-y-1.5 border-t border-black/10 pt-4 text-[9px] uppercase tracking-[0.1em] text-black/75">
+              <li className="flex items-center gap-2">
+                <span className="h-1.5 w-1.5 rounded-full bg-emerald-600" />
+                <span>{t('FREE DELIVERY ON ORDERS OVER 2,500 EGP')}</span>
+              </li>
+              <li className="flex items-center gap-2">
+                <span className="h-1.5 w-1.5 rounded-full bg-black/40" />
+                <span>{t('Shipping cost and complimentary-shipping eligibility are confirmed at checkout for your delivery zone.')}</span>
+              </li>
+            </ul>
+
+            {/* Accordions: Details & Shipping */}
+            <div className="mt-4 divide-y divide-black/10 border-y border-black/10 text-[9px] uppercase tracking-[0.15em]">
+              <div>
+                <button
+                  type="button"
+                  onClick={() => setOpenSection(openSection === 'details' ? '' : 'details')}
+                  className="flex w-full items-center justify-between py-2.5 text-start font-medium text-black"
+                >
+                  <span>{t('Details')}</span>
+                  <span>{openSection === 'details' ? '−' : '+'}</span>
+                </button>
+                {openSection === 'details' && (
+                  <div className="pb-3 text-[10px] font-normal normal-case tracking-normal leading-relaxed text-black/70">
+                    {product.categoryName && <p>{t('Category')}: {productText(product, 'categoryName')}</p>}
+                    {product.fit && <p>{t('Fit')}: {product.fit}</p>}
+                    {materials.length > 0 && <p>{t('Material')}: {materials.join(', ')}</p>}
+                    {features.map((f) => <p key={f}>• {f}</p>)}
+                  </div>
+                )}
+              </div>
+
+              <div>
+                <button
+                  type="button"
+                  onClick={() => setOpenSection(openSection === 'shipping' ? '' : 'shipping')}
+                  className="flex w-full items-center justify-between py-2.5 text-start font-medium text-black"
+                >
+                  <span>{t('Shipping Info')}</span>
+                  <span>{openSection === 'shipping' ? '−' : '+'}</span>
+                </button>
+                {openSection === 'shipping' && (
+                  <div className="pb-3 text-[10px] font-normal normal-case tracking-normal leading-relaxed text-black/70">
+                    {t('For return or exchange questions, contact ZENITH before placing your order.')}
+                  </div>
+                )}
+              </div>
+            </div>
+
+            {/* Editorial Description Block */}
+            <div className="mt-4 text-[10px] leading-relaxed text-black/70">
+              <p>{productDescription}</p>
+            </div>
+          </div>
+
+          {/* Right/Center: Main Product Image + Arrow */}
+          <div className="relative order-1 flex min-h-[380px] items-center justify-center lg:order-2 lg:col-span-8 lg:min-h-[540px]">
+            {activeImage ? (
+              <button
+                type="button"
+                onClick={() => setZoomOpen(true)}
+                aria-label={t('Zoom image')}
+                className="group relative flex h-full max-h-[540px] w-full cursor-zoom-in items-center justify-center"
+              >
                 <img
-                  src={imageList[1] || imageList[0]}
-                  alt={`${productText(product, 'title')} detail`}
-                  loading="lazy"
+                  src={activeImage}
+                  alt={productText(product, 'title')}
+                  loading="eager"
                   decoding="async"
                   width="800"
                   height="1000"
-                  className="absolute inset-0 h-full w-full object-cover"
+                  className="max-h-[520px] w-auto max-w-full object-contain transition-transform duration-500 group-hover:scale-[1.03]"
                 />
-              ) : (
-                <div className="flex min-h-64 items-center justify-center text-[9px] uppercase tracking-[0.15em] text-[var(--zenith-ink-muted)]">{t('ZENITH')}</div>
-              )}
-              <span className="absolute bottom-3 start-3 bg-[#F5F1EA]/90 px-3 py-2 text-[8px] uppercase tracking-[0.16em]">{t('A closer look')}</span>
-            </div>
+              </button>
+            ) : (
+              <div className="flex h-80 items-center justify-center text-[10px] uppercase tracking-[0.2em] text-black/45">
+                {t('Product image unavailable')}
+              </div>
+            )}
+
+            {imageList.length > 1 && (
+              <button
+                type="button"
+                onClick={handleNextImage}
+                aria-label={t('Show product image {{number}}', { number: ((activeIndex + 1) % imageList.length) + 1 })}
+                className="absolute end-0 top-1/2 flex h-9 w-9 -translate-y-1/2 items-center justify-center text-lg text-black/60 transition hover:text-black sm:end-2"
+              >
+                ›
+              </button>
+            )}
           </div>
         </section>
 
+        {/* Bottom Strip: YOU MAY ALSO LIKE */}
         {relatedProducts.length > 0 && (
-          <section className="border-t border-[#141413]/15 pt-8 sm:pt-10">
-            <div className="mb-6 flex items-end justify-between gap-4">
-              <div>
-                <p className="text-[8px] uppercase tracking-[0.22em] text-[var(--zenith-ink-muted)]">{t('Continue exploring')}</p>
-                <h2 className="atelier-serif mt-1 text-3xl sm:text-4xl">{t('You May Also Like')}</h2>
-              </div>
-              <span className="hidden text-[9px] uppercase tracking-[0.16em] text-[var(--zenith-ink-muted)] sm:block">{t('Selected for you')}</span>
-            </div>
-            <div className="grid grid-cols-2 gap-3 sm:grid-cols-4 sm:gap-5">
+          <section className="mt-14 pt-6">
+            <h2 className="mb-5 text-center text-[9px] font-medium uppercase tracking-[0.22em] text-black/70">
+              {t('You May Also Like')}
+            </h2>
+
+            <div className="flex gap-4 overflow-x-auto pb-3">
               {relatedProducts.map((related) => (
                 <button
-                  key={related.id || related.slug}
+                  key={related.id || related.slug || related._id}
                   type="button"
                   onClick={() => openProductDetails(related)}
-                  className="group min-w-0 text-start"
+                  className="group flex h-24 w-20 shrink-0 items-center justify-center bg-transparent transition sm:h-28 sm:w-24"
+                  title={productText(related, 'title')}
                 >
-                  <div className="aspect-[4/5] overflow-hidden bg-[#EDE7DC]">
-                    <img
-                      src={related.images?.front || '/image_e98eb2.jpg'}
-                      alt={productText(related, 'title')}
-                      loading="lazy"
-                      decoding="async"
-                      width="800"
-                      height="1000"
-                      className="h-full w-full object-cover transition duration-500 group-hover:scale-[1.04]"
-                    />
-                  </div>
-                  <p className="mt-3 line-clamp-1 text-[8px] uppercase tracking-[0.15em] text-[var(--zenith-ink-muted)]">{productText(related, 'categoryName')}</p>
-                  <span className="mt-1 block line-clamp-2 font-serif text-base leading-tight sm:text-lg">{productText(related, 'title')}</span>
-                  <bdi dir="ltr" className="mt-1 block text-xs font-semibold">{formatPrice(related.price)}</bdi>
+                  <img
+                    src={related.images?.front || '/image_e98eb2.jpg'}
+                    alt={productText(related, 'title')}
+                    loading="lazy"
+                    decoding="async"
+                    width="200"
+                    height="250"
+                    className="h-full w-full object-contain transition-transform duration-300 group-hover:scale-105"
+                  />
                 </button>
               ))}
             </div>
@@ -585,44 +460,46 @@ export default function ProductDetailsView() {
         )}
       </main>
 
+      {/* Size Guide Modal */}
       {sizeGuideOpen && (
         <div
-          className="fixed inset-0 z-[90] flex items-center justify-center bg-[#141413]/55 p-4 backdrop-blur-sm"
+          className="fixed inset-0 z-[90] flex items-center justify-center bg-black/50 p-4 backdrop-blur-xs"
           onMouseDown={(event) => {
             if (event.target === event.currentTarget) setSizeGuideOpen(false);
           }}
         >
-          <section role="dialog" aria-modal="true" aria-labelledby="size-guide-title" className="w-full max-w-md border border-[#141413]/15 bg-[#F5F1EA] p-5 shadow-2xl sm:p-7">
-            <div className="flex items-start justify-between gap-4 border-b border-[#141413]/10 pb-4">
+          <section role="dialog" aria-modal="true" aria-labelledby="size-guide-title" className="w-full max-w-md border border-black/15 bg-[#E6E7E8] p-5 text-black shadow-2xl sm:p-6">
+            <div className="flex items-start justify-between gap-4 border-b border-black/10 pb-3">
               <div>
-                <p className="text-[8px] uppercase tracking-[0.2em] text-[var(--zenith-ink-muted)]">{t('ZENITH')}</p>
-                <h2 id="size-guide-title" className="atelier-serif text-3xl">{t('Size Guide')}</h2>
+                <p className="text-[8px] uppercase tracking-[0.2em] text-black/50">{t('ZENITH')}</p>
+                <h2 id="size-guide-title" className="text-sm font-semibold uppercase tracking-[0.16em]">{t('Size Guide')}</h2>
               </div>
-              <button type="button" onClick={() => setSizeGuideOpen(false)} aria-label={t('Close size guide')} className="flex h-11 w-11 items-center justify-center border border-[#141413]/20 text-lg">×</button>
+              <button type="button" onClick={() => setSizeGuideOpen(false)} aria-label={t('Close size guide')} className="flex h-8 w-8 items-center justify-center border border-black/20 text-base">×</button>
             </div>
-            <p className="mt-4 text-xs leading-5 text-[var(--zenith-ink-muted)]">
+            <p className="mt-3 text-[11px] leading-relaxed text-black/65">
               {t('Select the size you usually wear. Stock availability for this piece is shown beside each size on the product page.')}
             </p>
-            <div className="mt-5 grid grid-cols-3 gap-2 sm:grid-cols-6">
+            <div className="mt-4 grid grid-cols-3 gap-2 sm:grid-cols-6">
               {SIZE_OPTIONS.map((size) => {
                 const stock = stockForSize(size);
                 const unavailable = hasSizeStock && stock <= 0;
                 return (
-                  <div key={size} className={`border p-2 text-center ${unavailable ? 'border-[#141413]/5 opacity-40' : 'border-[#141413]/15'}`}>
+                  <div key={size} className={`border p-2 text-center ${unavailable ? 'border-black/10 opacity-40' : 'border-black/20'}`}>
                     <p className="text-[10px] font-semibold"><bdi dir="ltr">{size}</bdi></p>
-                    <p className="mt-1 text-[8px] text-[var(--zenith-ink-muted)]">{hasSizeStock ? (unavailable ? t('Sold out') : t('{{count}} left', { count: stock })) : '—'}</p>
+                    <p className="mt-1 text-[8px] text-black/60">{hasSizeStock ? (unavailable ? t('Sold out') : t('{{count}} left', { count: stock })) : '—'}</p>
                   </div>
                 );
               })}
             </div>
-            <p className="mt-4 text-[9px] leading-4 text-[var(--zenith-ink-muted)]">{t('Exact garment measurements are not available for this product.')}</p>
+            <p className="mt-3 text-[9px] text-black/55">{t('Exact garment measurements are not available for this product.')}</p>
           </section>
         </div>
       )}
 
+      {/* Image Zoom Modal */}
       {zoomOpen && activeImage && (
-        <div className="fixed inset-0 z-[100] flex items-center justify-center bg-[#141413]/95 p-4" onClick={() => setZoomOpen(false)}>
-          <button type="button" onClick={() => setZoomOpen(false)} aria-label={t('Close image zoom')} className="absolute end-4 top-4 z-10 flex h-11 w-11 items-center justify-center border border-white/30 text-xl text-white">×</button>
+        <div className="fixed inset-0 z-[100] flex items-center justify-center bg-black/90 p-4" onClick={() => setZoomOpen(false)}>
+          <button type="button" onClick={() => setZoomOpen(false)} aria-label={t('Close image zoom')} className="absolute end-4 top-4 z-10 flex h-10 w-10 items-center justify-center border border-white/30 text-lg text-white">×</button>
           <img src={activeImage} alt={productText(product, 'title')} loading="eager" decoding="async" width="800" height="1000" className="max-h-full max-w-full object-contain" />
         </div>
       )}
