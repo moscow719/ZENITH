@@ -3,8 +3,6 @@ import { StoreProvider, useStore } from './context/StoreContext';
 import { useLanguage } from './context/LanguageContext';
 import LanguageSwitcher from './components/LanguageSwitcher';
 import { StoreFooter } from './components/StoreFooter';
-import { IntroSplash } from './components/IntroSplash';
-// import { HeroSlideshow } from './components/HeroSlideshow';
 import { useDocumentMeta } from './hooks/useDocumentMeta';
 import {
   DEFAULT_OG_IMAGE,
@@ -16,16 +14,6 @@ import {
 const CatalogSection = lazy(() =>
   import('./features/catalog/CatalogSection').then((module) => ({ default: module.CatalogSection }))
 );
-// const SeasonalShelfSection = lazy(() =>
-//   import('./features/catalog/SeasonalShelfSection').then((module) => ({
-//     default: module.SeasonalShelfSection,
-//   }))
-// );
-// const CustomerReviewsSection = lazy(() =>
-//   import('./features/reviews/CustomerReviewsSection').then((module) => ({
-//     default: module.CustomerReviewsSection,
-//   }))
-// );
 const CartCheckoutDrawer = lazy(() =>
   import('./features/cart/CartCheckoutDrawer').then((module) => ({ default: module.CartCheckoutDrawer }))
 );
@@ -132,13 +120,9 @@ const StorefrontContent = () => {
 
   return (
     <div className="flex min-h-screen min-w-0 max-w-full flex-col overflow-x-clip bg-[#E6E7E8] text-[#111111]">
-      <IntroSplash />
-
-      {/* Header Editorial Minimal */}
       <header className="sticky top-0 z-40 w-full bg-[#E6E7E8]/95 backdrop-blur-sm">
-        {/* Top Announcement Bar */}
         <div className="overflow-hidden border-b border-black/10 py-1.5 text-[9px] font-medium uppercase tracking-[0.22em] text-black/75">
-          <div className="flex whitespace-nowrap justify-center gap-8 px-4">
+          <div className="flex justify-center gap-8 whitespace-nowrap px-4">
             <span>{t('FREE DELIVERY ON ORDERS OVER 2,500 EGP')}</span>
             <span className="hidden sm:inline">•</span>
             <span className="hidden sm:inline">{t('NEW COLLECTION AVAILABLE NOW')}</span>
@@ -147,10 +131,8 @@ const StorefrontContent = () => {
           </div>
         </div>
 
-        {/* Main Header Row */}
         <div className="mx-auto max-w-[1600px] px-4 pt-4 pb-3 sm:px-8">
           <div className="grid grid-cols-3 items-center">
-            {/* Left: Mobile Menu Button (or spacer on desktop) */}
             <div className="flex items-center justify-start">
               <button
                 type="button"
@@ -169,7 +151,6 @@ const StorefrontContent = () => {
               </button>
             </div>
 
-            {/* Center: Brand Logo */}
             <div className="flex items-center justify-center">
               <a
                 href="#catalog"
@@ -179,7 +160,6 @@ const StorefrontContent = () => {
               </a>
             </div>
 
-            {/* Right: Bag & Language */}
             <div className="flex items-center justify-end gap-3 sm:gap-4">
               <button
                 type="button"
@@ -194,7 +174,6 @@ const StorefrontContent = () => {
             </div>
           </div>
 
-          {/* Desktop Centered Navigation Links */}
           <nav
             aria-label={t('Main navigation')}
             className="mt-3 hidden items-center justify-center gap-6 text-[10px] font-medium uppercase tracking-[0.18em] text-black/80 md:flex"
@@ -221,7 +200,6 @@ const StorefrontContent = () => {
           </nav>
         </div>
 
-        {/* Mobile Dropdown Menu */}
         {mobileMenuOpen && (
           <div className="border-y border-black/10 bg-[#E6E7E8] px-4 py-3 md:hidden">
             <div className="flex flex-col gap-3 text-[11px] font-medium uppercase tracking-[0.18em] text-black">
@@ -263,18 +241,9 @@ const StorefrontContent = () => {
       </header>
 
       <main className="flex-1 bg-[#E6E7E8]">
-        {/* <HeroSlideshow /> */}
         <Suspense fallback={<StoreSectionFallback label={t('Loading the collection')} className="min-h-[50vh]" />}>
           <CatalogSection />
         </Suspense>
-        {/* <Suspense fallback={<StoreSectionFallback label={t('Loading the collection')} className="min-h-[28vh]" />}>
-          <SeasonalShelfSection />
-        </Suspense>
-        <div id="customer-reviews">
-          <Suspense fallback={<StoreSectionFallback label={t('Loading reviews')} className="min-h-[28vh]" />}>
-            <CustomerReviewsSection />
-          </Suspense>
-        </div> */}
       </main>
 
       <StoreFooter />
